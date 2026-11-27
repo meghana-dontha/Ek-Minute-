@@ -1,1 +1,189 @@
-hello
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ek Minute — Voice Scam Check</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <!-- Top bar shown on Home and Conversation screens -->
+    <header id="top-bar" class="top-bar hidden">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span id="brand-title" class="brand-title">Ek Minute</span>
+      </div>
+      <div class="top-actions">
+        <label class="sr-only" for="lang-select">Language</label>
+        <select id="lang-select" class="lang-select" aria-label="Language">
+          <option value="hi-IN">हिन्दी (Hindi)</option>
+          <option value="ta-IN">தமிழ் (Tamil)</option>
+          <option value="en-IN">English</option>
+        </select>
+        <button id="edit-setup-btn" type="button" class="btn-secondary btn-small">
+          Family contact
+        </button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: SETUP (first launch or editing contact) -->
+    <section id="screen-setup" class="screen" aria-labelledby="setup-title">
+      <div class="card">
+        <h1 id="setup-title" tabindex="-1">Choose your language</h1>
+        <p id="setup-subtitle" class="muted">
+          A family member can add a contact number once.
+        </p>
+
+        <div class="lang-grid" role="group" aria-label="Choose language">
+          <button type="button" class="lang-choice" data-lang="hi-IN" aria-pressed="false">
+            <span class="lang-native">हिन्दी</span>
+            <span class="lang-eng">Hindi</span>
+          </button>
+          <button type="button" class="lang-choice" data-lang="ta-IN" aria-pressed="false">
+            <span class="lang-native">தமிழ்</span>
+            <span class="lang-eng">Tamil</span>
+          </button>
+          <button type="button" class="lang-choice" data-lang="en-IN" aria-pressed="false">
+            <span class="lang-native">English</span>
+            <span class="lang-eng">English</span>
+          </button>
+        </div>
+
+        <form id="setup-form" class="setup-form">
+          <label class="field-label" for="contact-name" id="contact-name-label">
+            Family member's name (optional)
+          </label>
+          <input
+            id="contact-name"
+            name="contactName"
+            type="text"
+            class="text-input"
+            autocomplete="name"
+            placeholder="e.g. Priya"
+          >
+
+          <label class="field-label" for="contact-phone" id="contact-phone-label">
+            Family WhatsApp number (optional)
+          </label>
+          <input
+            id="contact-phone"
+            name="contactPhone"
+            type="tel"
+            inputmode="tel"
+            class="text-input"
+            autocomplete="tel"
+            placeholder="e.g. 9876543210"
+          >
+
+          <button id="setup-save-btn" type="submit" class="btn-primary">
+            Save and continue
+          </button>
+        </form>
+
+        <p id="privacy-notice" class="privacy-note">
+          Nothing you say is stored. Only your language choice and optional family contact stay on this phone.
+        </p>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: HOME (big mic button + try an example) -->
+    <section id="screen-home" class="screen hidden" aria-labelledby="home-tagline">
+      <div class="home-layout">
+        <p id="home-tagline" class="home-tagline">
+          Pause and check a suspicious call before acting.
+        </p>
+
+        <button id="mic-start-btn" type="button" class="mic-hero-btn">
+          <span class="mic-icon" aria-hidden="true">🎙️</span>
+          <span id="mic-btn-main" class="mic-main-label">बोलिए / பேசுங்கள் / Speak</span>
+        </button>
+
+        <p id="mic-btn-sub" class="mic-sub-label">
+          Tap and tell me what the caller said
+        </p>
+
+        <button id="try-example-btn" type="button" class="btn-secondary btn-example">
+          Try an example
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: CONVERSATION (live transcript, pulsing ring, questions, Yes/No) -->
+    <section id="screen-conversation" class="screen hidden" aria-live="polite">
+      <div class="conv-layout">
+        <div id="example-banner" class="example-banner hidden">
+          Example mode (sample scam call)
+        </div>
+
+        <div class="listening-header">
+          <div id="pulse-ring" class="pulse-ring" aria-hidden="true">
+            <span class="pulse-core">🎙️</span>
+          </div>
+          <p id="conv-status" class="conv-status">Listening… speak slowly and clearly.</p>
+        </div>
+
+        <div id="notice-box" class="notice-box hidden" role="alert"></div>
+
+        <div class="transcript-card">
+          <p id="transcript-heading" class="transcript-heading">What I heard</p>
+          <p id="transcript-text" class="transcript-text">Waiting for you to speak…</p>
+        </div>
+
+        <div id="question-card" class="question-card hidden">
+          <p id="question-text" class="question-text"></p>
+          <div class="yesno-grid">
+            <button id="btn-yes" type="button" class="btn-yesno btn-yes">Yes</button>
+            <button id="btn-no" type="button" class="btn-yesno btn-no">No</button>
+          </div>
+        </div>
+
+        <div id="retry-actions" class="retry-actions hidden">
+          <button id="retry-mic-btn" type="button" class="btn-primary">
+            Press mic to speak again
+          </button>
+          <button id="tap-mode-btn" type="button" class="btn-secondary">
+            Answer by tapping instead
+          </button>
+        </div>
+
+        <button id="conv-cancel-btn" type="button" class="btn-secondary btn-cancel">
+          Back
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: VERDICT (full-screen colour + icon + words + 1930 + WhatsApp) -->
+    <section id="screen-verdict" class="screen hidden" aria-live="assertive">
+      <div id="verdict-card" class="verdict-surface verdict-red">
+        <div class="verdict-top">
+          <div id="verdict-icon" class="verdict-icon" aria-hidden="true">🛑</div>
+          <p id="verdict-badge" class="verdict-badge">HIGH RISK — STOP</p>
+          <h1 id="verdict-headline" class="verdict-headline" tabindex="-1">This looks like a scam</h1>
+          <p id="verdict-message" class="verdict-message"></p>
+        </div>
+
+        <div class="verdict-actions">
+          <a id="call-1930-link" href="tel:1930" class="btn-action btn-call-1930">
+            Call 1930 (Cyber Helpline)
+          </a>
+          <a
+            id="tell-family-link"
+            href="https://wa.me/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-action btn-whatsapp"
+          >
+            Tell my family on WhatsApp
+          </a>
+          <button id="start-over-btn" type="button" class="btn-action btn-start-over">
+            Start over
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
