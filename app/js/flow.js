@@ -1,6 +1,8 @@
-import { levelFor, normalize } from "./rules.js";
+import { levelFor, normalize, parseYesNo } from "./rules.js";
 import { getStrings } from "./strings.js";
 import { isSupported, hasVoice, speak, transcribe, abortAll } from "./speech.js";
+
+export { parseYesNo };
 
 /**
  * Tunable timing and confidence constants.
@@ -24,6 +26,7 @@ export const STATES = {
   PROMPTING: "PROMPTING",
   LISTENING: "LISTENING",
   CONFIRMING: "CONFIRMING",
+  ANALYSING: "ANALYSING",
   ASKING: "ASKING",
   VERDICT: "VERDICT",
   TAP_ONLY: "TAP_ONLY"
@@ -33,72 +36,6 @@ export const STATES = {
  * Ordered follow-up questions mapped to rules engine categories.
  */
 export const QUESTION_ORDER = ["money", "secrecy", "threat"];
-
-const YES_TOKENS = new Set([
-  "yes",
-  "yeah",
-  "yep",
-  "haan",
-  "haa",
-  "han",
-  "ha",
-  "ji",
-  "aama",
-  "ama",
-  "aam",
-  "correct",
-  "right",
-  "sahi",
-  "हाँ",
-  "हां",
-  "जी",
-  "सही",
-  "ஆம்",
-  "ஆமா",
-  "ஆமாம்",
-  "சரி"
-]);
-
-const NO_TOKENS = new Set([
-  "no",
-  "nope",
-  "nahi",
-  "nahin",
-  "na",
-  "illai",
-  "illa",
-  "ille",
-  "wrong",
-  "galat",
-  "नहीं",
-  "नही",
-  "ना",
-  "गलत",
-  "இல்லை",
-  "இல்ல"
-]);
-
-/**
- * Parse a spoken Yes/No answer in Hindi, Tamil, or English.
- * Returns "yes", "no", or "unknown".
- */
-export function parseYesNo(text) {
-  const clean = normalize(text);
-  if (!clean) return "unknown";
-
-  const tokens = clean.split(" ");
-  let hasYes = false;
-  let hasNo = false;
-
-  for (const token of tokens) {
-    if (YES_TOKENS.has(token)) hasYes = true;
-    if (NO_TOKENS.has(token)) hasNo = true;
-  }
-
-  if (hasYes && !hasNo) return "yes";
-  if (hasNo && !hasYes) return "no";
-  return "unknown";
-}
 
 /**
  * Count space-separated words in a transcript.
@@ -112,10 +49,13 @@ export function countWords(text) {
 
 /**
  * Decide whether the captured transcript needs a confirmation read-back.
+ * Missing confidence (null) is not treated as 0 confidence.
  */
 export function needsConfirmation(transcript, confidence) {
   const words = countWords(transcript);
-  return words < MIN_WORDS_FOR_SKIP_READBACK || confidence < CONFIDENCE_MIN;
+  const lowConfidence =
+    typeof confidence === "number" && confidence < CONFIDENCE_MIN;
+  return words < MIN_WORDS_FOR_SKIP_READBACK || lowConfidence;
 }
 
 /**
@@ -231,6 +171,8 @@ export function createFlowController(ui) {
     id,
     lang,
     questionText,
+    questionIndex = null,
+    questionTotal = null,
     stateName,
     allowVoice,
     speakFn,
@@ -243,9 +185,12 @@ export function createFlowController(ui) {
 
     go(stateName, {
       questionText,
-      statusText: allowVoice ? s.openPrompt : s.tapOnlyStatus,
+      questionIndex,
+      questionTotal,
+      statusText: allowVoice ? s.statusAsking : s.statusTapOnly,
       listening: false,
       showButtons: true,
+      showRetryActions: false,
       notice,
       isExample
     });
@@ -255,9 +200,12 @@ export function createFlowController(ui) {
       if (!isCurrent(id)) return null;
       go(stateName, {
         questionText,
-        statusText: s.thinkingStatus,
+        questionIndex,
+        questionTotal,
+        statusText: s.statusAnalysing,
         listening: false,
         showButtons: true,
+        showRetryActions: false,
         highlightChoice: exampleAnswer,
         notice,
         isExample
@@ -274,16 +222,19 @@ export function createFlowController(ui) {
     const voicePromise = (async () => {
       await speakFn(questionText, lang, SPEECH_RATE);
       if (resolved || !isCurrent(id) || !allowVoice) {
-        if (!resolved && isCurrent(id)) {
-          go(stateName, {
-            questionText,
-            statusText: s.tapOnlyStatus,
-            listening: false,
-            showButtons: true,
-            notice,
-            isExample
-          });
-        }
+      if (!resolved && isCurrent(id)) {
+        go(stateName, {
+          questionText,
+          questionIndex,
+          questionTotal,
+          statusText: s.statusTapOnly,
+          listening: false,
+          showButtons: true,
+          showRetryActions: false,
+          notice,
+          isExample
+        });
+      }
         return null;
       }
 
@@ -292,9 +243,12 @@ export function createFlowController(ui) {
 
         go(stateName, {
           questionText,
-          statusText: s.listeningStatus,
+          questionIndex,
+          questionTotal,
+          statusText: s.statusListening,
           listening: true,
           showButtons: true,
+          showRetryActions: false,
           notice,
           isExample
         });
@@ -317,9 +271,12 @@ export function createFlowController(ui) {
         ) {
           go(stateName, {
             questionText,
-            statusText: s.tapOnlyStatus,
+            questionIndex,
+            questionTotal,
+            statusText: s.statusTapOnly,
             listening: false,
             showButtons: true,
+            showRetryActions: false,
             notice: s.tapOnlyNotice,
             isExample
           });
@@ -340,9 +297,12 @@ export function createFlowController(ui) {
 
       go(stateName, {
         questionText,
-        statusText: s.tapOnlyStatus,
+        questionIndex,
+        questionTotal,
+        statusText: s.statusTapOnly,
         listening: false,
         showButtons: true,
+        showRetryActions: false,
         notice,
         isExample
       });
@@ -376,16 +336,20 @@ export function createFlowController(ui) {
     const categories = [...initialCategories];
     const remaining = getRemainingQuestionKeys(categories);
 
-    for (const key of remaining) {
+    for (let i = 0; i < remaining.length; i += 1) {
+      const key = remaining[i];
       if (!isCurrent(id)) return;
       const questionText = s.questions[key];
 
       const tapPromise = waitForTap(id);
       go(STATES.TAP_ONLY, {
         questionText,
-        statusText: s.tapOnlyStatus,
+        questionIndex: i + 1,
+        questionTotal: remaining.length,
+        statusText: s.statusTapOnly,
         listening: false,
         showButtons: true,
+        showRetryActions: false,
         notice
       });
 
@@ -401,18 +365,36 @@ export function createFlowController(ui) {
       }
 
       if (levelFor(categories) === "red") {
-        await finishVerdict({ id, lang, level: "red", speakFn });
+        await finishVerdict({ id, lang, level: "red", categories, speakFn });
         return;
       }
     }
 
-    await finishVerdict({ id, lang, level: levelFor(categories), speakFn });
+    await finishVerdict({
+      id,
+      lang,
+      level: levelFor(categories),
+      categories,
+      speakFn
+    });
   }
 
-  async function finishVerdict({ id, lang, level, speakFn = speak, isExample = false }) {
+  async function finishVerdict({
+    id,
+    lang,
+    level,
+    categories = [],
+    speakFn = speak,
+    isExample = false
+  }) {
     if (!isCurrent(id)) return;
     const s = getStrings(lang);
-    go(STATES.VERDICT, { level, isExample, reason: `verdict:${level}` });
+    go(STATES.VERDICT, {
+      level,
+      categories,
+      isExample,
+      reason: `verdict:${level}`
+    });
     scheduleTranscriptClear();
 
     const msg = s.verdicts[level]?.message || s.verdicts.amber.message;
@@ -428,6 +410,7 @@ export function createFlowController(ui) {
     transcribeFn = transcribe,
     speakFn = speak,
     isExample = false,
+    exampleAnswer = "yes",
     forceTapOnly = false,
     forceNotice = null
   }) {
@@ -450,7 +433,7 @@ export function createFlowController(ui) {
       while (isCurrent(id)) {
         // 1. PROMPTING
         go(STATES.PROMPTING, {
-          statusText: s.openPrompt,
+          statusText: s.statusPrompting,
           listening: false,
           showButtons: false,
           isExample
@@ -460,7 +443,7 @@ export function createFlowController(ui) {
 
         // 2. LISTENING
         go(STATES.LISTENING, {
-          statusText: s.listeningStatus,
+          statusText: s.statusListening,
           listening: true,
           showButtons: false,
           isExample
@@ -475,7 +458,7 @@ export function createFlowController(ui) {
             if (!isCurrent(id)) return;
             activeTranscript = interim;
             go(STATES.LISTENING, {
-              statusText: s.listeningStatus,
+              statusText: s.statusListening,
               listening: true,
               showButtons: false,
               isExample
@@ -501,7 +484,7 @@ export function createFlowController(ui) {
           return;
         }
 
-        // Silence or error -> retry up to MAX_FAILURES, then TAP_ONLY
+        // Silence or error -> show retry/tap-mode actions up to MAX_FAILURES, then TAP_ONLY
         if (res.reason !== "ok" || !res.text?.trim()) {
           failures += 1;
           if (failures >= MAX_FAILURES) {
@@ -514,10 +497,18 @@ export function createFlowController(ui) {
             notice: s.silenceRetry,
             listening: false,
             showButtons: false,
+            showRetryActions: true,
             isExample
           });
           await speakFn(s.silenceRetry, lang, SPEECH_RATE);
           if (!isCurrent(id)) return;
+
+          const nextAction = await waitForTap(id);
+          if (!isCurrent(id) || !nextAction) return;
+          if (nextAction === "tap-only") {
+            await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn });
+            return;
+          }
           continue;
         }
 
@@ -553,10 +544,18 @@ export function createFlowController(ui) {
               notice: s.silenceRetry,
               listening: false,
               showButtons: false,
+              showRetryActions: true,
               isExample
             });
             await speakFn(s.silenceRetry, lang, SPEECH_RATE);
             if (!isCurrent(id)) return;
+
+            const nextAction = await waitForTap(id);
+            if (!isCurrent(id) || !nextAction) return;
+            if (nextAction === "tap-only") {
+              await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn });
+              return;
+            }
             continue;
           }
         }
@@ -567,6 +566,16 @@ export function createFlowController(ui) {
 
       if (!isCurrent(id)) return;
 
+      // Brief tasteful ANALYSING beat (no fake progress bars)
+      go(STATES.ANALYSING, {
+        statusText: s.statusAnalysing,
+        listening: false,
+        showButtons: false,
+        isExample
+      });
+      await delay(isExample ? 250 : 350);
+      if (!isCurrent(id)) return;
+
       // Score transcript; red jumps straight to VERDICT
       const initialScore = ui.scoreText(confirmedText);
       if (initialScore.level === "red") {
@@ -574,6 +583,7 @@ export function createFlowController(ui) {
           id,
           lang,
           level: "red",
+          categories: initialScore.categories,
           speakFn,
           isExample
         });
@@ -584,18 +594,21 @@ export function createFlowController(ui) {
       const categories = [...initialScore.categories];
       const remaining = getRemainingQuestionKeys(categories);
 
-      for (const key of remaining) {
+      for (let i = 0; i < remaining.length; i += 1) {
+        const key = remaining[i];
         if (!isCurrent(id)) return;
         const answer = await promptYesNo({
           id,
           lang,
           questionText: s.questions[key],
+          questionIndex: i + 1,
+          questionTotal: remaining.length,
           stateName: STATES.ASKING,
           allowVoice: !isExample,
           speakFn,
           transcribeFn,
           isExample,
-          exampleAnswer: "yes"
+          exampleAnswer
         });
 
         if (!isCurrent(id) || !answer) return;
@@ -609,6 +622,7 @@ export function createFlowController(ui) {
             id,
             lang,
             level: "red",
+            categories,
             speakFn,
             isExample
           });
@@ -620,6 +634,7 @@ export function createFlowController(ui) {
         id,
         lang,
         level: levelFor(categories),
+        categories,
         speakFn,
         isExample
       });
@@ -678,36 +693,47 @@ export function createFlowController(ui) {
 
   /**
    * Runs the exact same flow pipeline with an injected fake transcribe()
-   * and canned speech pacing so reviewers without a mic see every screen end in Red.
+   * and canned answers so reviewers without a mic can see both scam (Red)
+   * and harmless (Green) scenarios end-to-end.
    */
-  async function startExampleFlow() {
+  async function startExampleFlow({ kind = "scam", speakFn = null } = {}) {
     cancel({ toHome: false });
     const id = sessionId;
     const lang = ui.getLang();
     const s = getStrings(lang);
 
+    const isHarmless = kind === "harmless";
+    const sampleText = isHarmless
+      ? s.harmlessExampleTranscript
+      : s.exampleTranscript;
+    const cannedAnswer = isHarmless ? "no" : "yes";
+
     const fakeTranscribe = async ({ onInterim }) => {
-      const words = s.exampleTranscript.split(" ");
+      const words = sampleText.split(" ");
       let built = "";
       for (const word of words) {
-        if (!isCurrent(id)) return { text: "", confidence: 0, reason: "silence" };
+        if (!isCurrent(id)) return { text: "", confidence: null, reason: "silence" };
         built = built ? `${built} ${word}` : word;
         onInterim?.(built);
         await delay(140);
       }
-      return { text: s.exampleTranscript, confidence: 0.95, reason: "ok" };
+      return { text: sampleText, confidence: 0.95, reason: "ok" };
     };
 
-    const voiceAvailable = await hasVoice(lang);
-    if (!isCurrent(id)) return;
-    const exampleSpeak = voiceAvailable ? speak : () => delay(250);
+    let activeSpeak = speakFn;
+    if (!activeSpeak) {
+      const voiceAvailable = await hasVoice(lang);
+      if (!isCurrent(id)) return;
+      activeSpeak = voiceAvailable ? speak : () => delay(250);
+    }
 
     await runFlow({
       id,
       lang,
       transcribeFn: fakeTranscribe,
-      speakFn: exampleSpeak,
-      isExample: true
+      speakFn: activeSpeak,
+      isExample: true,
+      exampleAnswer: cannedAnswer
     });
   }
 
@@ -727,6 +753,7 @@ export function createFlowController(ui) {
     startVoiceFlow,
     startExampleFlow,
     enterTapOnlyWithNotice,
+    runFlowForTest: runFlow,
     submitTap,
     cancel,
     go,

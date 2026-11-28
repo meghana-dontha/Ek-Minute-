@@ -4,11 +4,11 @@
  * behind speak() and transcribe() so another speech API can replace them later.
  */
 
+export const SILENCE_MS = 4000;
+export const MAX_SPEECH_MS = 45000;
+export const NO_SPEECH_MS = 5000;
 const DEFAULT_RATE = 0.85;
 const VOICES_TIMEOUT_MS = 1500;
-const DEFAULT_SILENCE_MS = 4000;
-const DEFAULT_MAX_MS = 45000;
-const DEFAULT_NO_SPEECH_MS = 5000;
 const RESTART_MIN_REMAINING_MS = 500;
 const SPEAK_SAFETY_MIN_MS = 4500;
 const SPEAK_SAFETY_MAX_MS = 18000;
@@ -117,6 +117,8 @@ export async function speak(text, lang = "en-IN", rate = DEFAULT_RATE) {
     return;
   }
 
+  const myGeneration = sessionGeneration;
+
   // Cancel any earlier utterance and settle its pending promise immediately.
   if (resolveActiveSpeak) {
     resolveActiveSpeak();
@@ -125,7 +127,7 @@ export async function speak(text, lang = "en-IN", rate = DEFAULT_RATE) {
   activeUtterance = null;
 
   const voice = await findVoiceForLang(lang);
-  if (!voice) {
+  if (!voice || myGeneration !== sessionGeneration) {
     return;
   }
 
@@ -213,15 +215,15 @@ function mapRecognitionError(code) {
  * }} [options]
  * @returns {Promise<{
  *   text: string,
- *   confidence: number,
+ *   confidence: number | null,
  *   reason: "ok" | "silence" | "denied" | "no-support" | "network" | "language" | "error"
  * }>}
  */
 export async function transcribe({
   lang = "en-IN",
-  silenceMs = DEFAULT_SILENCE_MS,
-  maxMs = DEFAULT_MAX_MS,
-  noSpeechMs = DEFAULT_NO_SPEECH_MS,
+  silenceMs = SILENCE_MS,
+  maxMs = MAX_SPEECH_MS,
+  noSpeechMs = NO_SPEECH_MS,
   onInterim
 } = {}) {
   const myGeneration = sessionGeneration;
@@ -232,12 +234,16 @@ export async function transcribe({
   }
 
   if (myGeneration !== sessionGeneration) {
-    return { text: "", confidence: 0, reason: "silence" };
+    return { text: "", confidence: null, reason: "silence" };
   }
 
   const Recognition = getRecognitionConstructor();
   if (!Recognition) {
-    return { text: "", confidence: 0, reason: "no-support" };
+    return { text: "", confidence: null, reason: "no-support" };
+  }
+
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return { text: "", confidence: null, reason: "network" };
   }
 
   return new Promise((resolve) => {
@@ -275,7 +281,8 @@ export async function transcribe({
       const nonZero = [...priorConfidences, ...instanceConfidences].filter(
         (c) => typeof c === "number" && c > 0
       );
-      if (nonZero.length === 0) return 0;
+      // Return null rather than 0 when browser omits confidence values (common on Android Chrome).
+      if (nonZero.length === 0) return null;
       return nonZero.reduce((sum, val) => sum + val, 0) / nonZero.length;
     };
 
@@ -288,7 +295,7 @@ export async function transcribe({
       }
 
       if (abortedByCaller) {
-        resolve({ text: "", confidence: 0, reason: "silence" });
+        resolve({ text: "", confidence: null, reason: "silence" });
         return;
       }
 
@@ -307,7 +314,7 @@ export async function transcribe({
         resolve({ text, confidence, reason: "ok" });
         return;
       }
-      resolve({ text: "", confidence: 0, reason: "silence" });
+      resolve({ text: "", confidence: null, reason: "silence" });
     };
 
     const stopByUs = (mode = "timer") => {

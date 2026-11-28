@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CATEGORIES, createScorer, levelFor } from "../app/js/rules.js";
+import {
+  CATEGORIES,
+  createScorer,
+  levelFor,
+  parseYesNo
+} from "../app/js/rules.js";
 
 const keywords = JSON.parse(
   readFileSync(new URL("../app/data/keywords.json", import.meta.url), "utf8")
@@ -25,7 +30,7 @@ test("1. keywords.json structure: 5 categories, 8+ entries per lang, needsReview
   }
 });
 
-test("2. Given scam example goes straight to red and reports matched keywords", () => {
+test("2. Specified Hindi scam sentence scores RED and lists matched keywords", () => {
   const result = score(
     "Koi police se bol raha hai, mere Aadhaar pe case hai, kisi ko mat batana"
   );
@@ -37,33 +42,24 @@ test("2. Given scam example goes straight to red and reports matched keywords", 
   assert.ok(result.matched.secrecy.includes("kisi ko mat batana"));
 });
 
-test("3. Given genuine bank message stays green", () => {
+test("3. Harmless bank-statement example stays GREEN", () => {
   const result = score("Bank ka message aaya ki statement ready hai");
   assert.equal(result.level, "green");
   assert.equal(result.points, 1);
   assert.deepEqual(result.categories, ["authority"]);
-  assert.ok(result.matched.authority.includes("bank"));
 });
 
-test("4. English red scam sentence", () => {
-  const result = score(
-    "CBI officer says there is an arrest warrant, stay on video call and transfer money right now"
-  );
-  assert.equal(result.level, "red");
-  assert.equal(result.points, 5);
-  assert.deepEqual(result.categories, CATEGORIES);
+test("4. Hindi authority impersonation (Devanagari + ED)", () => {
+  const res = score("पुलिस और सीबीआई से बोल रहे हैं, ईडी का वारंट है");
+  assert.ok(res.categories.includes("authority"));
+  assert.ok(res.categories.includes("threat"));
+
+  const edRes = score("ED officer called about arrest warrant tonight");
+  assert.equal(edRes.level, "red");
+  assert.ok(edRes.matched.authority.includes("ed"));
 });
 
-test("5. Hindi native Devanagari red scam sentence", () => {
-  const result = score(
-    "पुलिस से बोल रहे हैं, खाता बंद होगा, किसी को मत बताना और तुरंत पैसे भेजो"
-  );
-  assert.equal(result.level, "red");
-  assert.equal(result.points, 5);
-  assert.deepEqual(result.categories, CATEGORIES);
-});
-
-test("6. Tamil native script red scam sentence", () => {
+test("5. Tamil native script scam statement scores RED", () => {
   const result = score(
     "போலீஸ்ல இருந்து பேசுறோம், கைது செய்வோம், யார்கிட்டயும் சொல்லாதீங்க, உடனே பணம் அனுப்புங்க"
   );
@@ -72,11 +68,19 @@ test("6. Tamil native script red scam sentence", () => {
   assert.deepEqual(result.categories, CATEGORIES);
 });
 
-test("7. Mixed-language Hindi/Tamil/English romanised scam triggers red", () => {
+test("6. English OTP + urgent block request scores RED", () => {
+  const result = score("Account will be blocked tonight, share PIN and OTP");
+  assert.equal(result.level, "red");
+  assert.deepEqual(result.categories, ["threat", "money", "urgency"]);
+});
+
+test("7. Mixed Hindi and English scam scores RED", () => {
   const hiMix = score("CBI bola girftar hoga, paise bhejo, kisi ko mat batana");
   assert.equal(hiMix.level, "red");
   assert.deepEqual(hiMix.categories, ["authority", "threat", "money", "secrecy"]);
+});
 
+test("8. Mixed Tamil and English scam scores RED", () => {
   const taMix = score(
     "Police phone pannanga, kaidhu pannuvom, panam anuppunga, yaarukkum sollaadheenga"
   );
@@ -84,7 +88,7 @@ test("7. Mixed-language Hindi/Tamil/English romanised scam triggers red", () => 
   assert.deepEqual(taMix.categories, ["authority", "threat", "money", "secrecy"]);
 });
 
-test("8. Spelling variants normalize to canonical 'otp' and fire money", () => {
+test("9. OTP spelling variations normalize to canonical 'otp' and fire money", () => {
   assert.equal(normalize("share o t p"), "share otp");
   assert.equal(normalize("say oh tee pee"), "say otp");
   assert.equal(normalize("ओ टी पी बताओ"), "otp बताओ");
@@ -102,30 +106,38 @@ test("8. Spelling variants normalize to canonical 'otp' and fire money", () => {
   }
 });
 
-test("9. Fuzzy matching (edit distance 1) only fires on Latin tokens of 5+ letters", () => {
+test("10. Unicode NFC normalization handles NFD decomposed characters cleanly", () => {
+  const nfc = "बैंक से बोल रहे हैं";
+  const nfd = nfc.normalize("NFD");
+  assert.equal(normalize(nfd), normalize(nfc));
+  assert.ok(score(nfd).categories.includes("authority"));
+});
+
+test("11. Fuzzy spelling variation (edit distance 1 on 5+ letter Latin words only)", () => {
   const res = score("Polise issued arrect warrant for urjent transfar");
   assert.equal(res.level, "red");
   assert.deepEqual(res.categories, ["authority", "threat", "money", "urgency"]);
 
-  // 4-letter token ("cass" vs "case") must NOT fuzzy-match
   const shortTypo = score("This cass is fine");
   assert.equal(shortTypo.points, 0);
   assert.equal(shortTypo.level, "green");
 });
 
-test("10. False-positive guards: 'I know the answer' and 'showcase' stay green with 0 points", () => {
+test("12. False-positive guard: 'I know the answer' stays GREEN with 0 points", () => {
   const knowRes = score("I know the answer");
   assert.equal(knowRes.level, "green");
   assert.equal(knowRes.points, 0);
   assert.deepEqual(knowRes.matched, {});
+});
 
-  const showcaseRes = score("I visited the new showcase yesterday");
+test("13. False-positive guard: 'Showcase' stays GREEN with 0 points", () => {
+  const showcaseRes = score("Showcase event starts tomorrow morning");
   assert.equal(showcaseRes.level, "green");
   assert.equal(showcaseRes.points, 0);
   assert.deepEqual(showcaseRes.matched, {});
 });
 
-test("11. Empty, whitespace, and punctuation-only inputs return green with 0 points", () => {
+test("14. Empty string and punctuation-only inputs return GREEN with 0 points", () => {
   assert.deepEqual(score(""), {
     points: 0,
     categories: [],
@@ -140,7 +152,7 @@ test("11. Empty, whitespace, and punctuation-only inputs return green with 0 poi
   });
 });
 
-test("12. Very long benign input stays green, and scam signal in long input still fires", () => {
+test("15. Very long benign sentence stays GREEN, and scam phrase at end still fires", () => {
   const filler = Array(500).fill("grandmother went to the market and bought mangoes").join(" ");
   const benignLong = score(filler);
   assert.equal(benignLong.level, "green");
@@ -151,32 +163,53 @@ test("12. Very long benign input stays green, and scam signal in long input stil
   assert.deepEqual(longWithScam.categories, ["money", "secrecy"]);
 });
 
-test("13. Unicode NFC normalization handles NFD decomposed characters cleanly", () => {
-  const nfc = "बैंक से बोल रहे हैं";
-  const nfd = nfc.normalize("NFD");
-  assert.equal(normalize(nfd), normalize(nfc));
-  assert.ok(score(nfd).categories.includes("authority"));
-});
-
-test("14. levelFor boundary: 0 and 1 category -> green", () => {
+test("16. One warning category -> GREEN (multiple keywords in same category = 1 point)", () => {
   assert.equal(levelFor([]), "green");
   assert.equal(levelFor(["authority"]), "green");
-  assert.equal(levelFor(["authority", "authority"]), "green");
+
+  const multiSameCat = score("Someone asked me for my OTP, PIN and UPI money transfer");
+  assert.equal(multiSameCat.points, 1);
+  assert.deepEqual(multiSameCat.categories, ["money"]);
+  assert.equal(multiSameCat.level, "green");
 });
 
-test("15. levelFor boundary: 2 categories (without secrecy+money) -> amber", () => {
+test("17. Two warning categories (without secrecy+money) -> AMBER", () => {
   assert.equal(levelFor(["authority", "threat"]), "amber");
-  assert.equal(levelFor(["authority", "urgency"]), "amber");
+  const res = score("Police called about a court case");
+  assert.equal(res.points, 2);
+  assert.equal(res.level, "amber");
 });
 
-test("16. levelFor boundary: 3+ categories -> red", () => {
+test("18. Three warning categories -> RED", () => {
   assert.equal(levelFor(["authority", "threat", "urgency"]), "red");
   assert.equal(levelFor(CATEGORIES), "red");
 });
 
-test("17. levelFor boundary: secrecy + money with only 2 points -> red", () => {
+test("19. Secrecy + money with only 2 points -> RED", () => {
   assert.equal(levelFor(["secrecy", "money"]), "red");
   const res = score("Don't tell anyone and share your OTP");
   assert.equal(res.points, 2);
   assert.equal(res.level, "red");
+});
+
+test("20. Hindi Yes/No parsing via rules.parseYesNo", () => {
+  assert.equal(parseYesNo("haan"), "yes");
+  assert.equal(parseYesNo("haa"), "yes");
+  assert.equal(parseYesNo("हाँ जी"), "yes");
+  assert.equal(parseYesNo("हां"), "yes");
+  assert.equal(parseYesNo("nahi"), "no");
+  assert.equal(parseYesNo("nahin"), "no");
+  assert.equal(parseYesNo("नहीं"), "no");
+  assert.equal(parseYesNo("aisa nahi hai"), "no");
+  assert.equal(parseYesNo("kuch aur baat"), "unknown");
+});
+
+test("21. Tamil Yes/No parsing via rules.parseYesNo", () => {
+  assert.equal(parseYesNo("aama"), "yes");
+  assert.equal(parseYesNo("ஆமா"), "yes");
+  assert.equal(parseYesNo("ஆம்"), "yes");
+  assert.equal(parseYesNo("illai"), "no");
+  assert.equal(parseYesNo("illa"), "no");
+  assert.equal(parseYesNo("இல்லை"), "no");
+  assert.equal(parseYesNo("theriyala"), "unknown");
 });

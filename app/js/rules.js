@@ -242,3 +242,72 @@ export function createScorer(keywords = {}) {
 
   return { score, normalize };
 }
+
+const YES_TOKENS = new Set([
+  "yes",
+  "yeah",
+  "yep",
+  "haan",
+  "haa",
+  "han",
+  "ha",
+  "ji",
+  "aama",
+  "ama",
+  "aam",
+  "correct",
+  "right",
+  "sahi",
+  "हाँ",
+  "हां",
+  "जी",
+  "सही",
+  "ஆம்",
+  "ஆமா",
+  "ஆமாம்",
+  "சரி"
+]);
+
+const NO_TOKENS = new Set([
+  "no",
+  "nope",
+  "nahi",
+  "nahin",
+  "na",
+  "illai",
+  "illa",
+  "ille",
+  "wrong",
+  "galat",
+  "नहीं",
+  "नही",
+  "ना",
+  "गलत",
+  "இல்லை",
+  "இல்ல"
+]);
+
+/**
+ * Parse a spoken Yes/No answer in Hindi, Tamil, or English.
+ * Returns "yes", "no", or "unknown".
+ *
+ * @param {string} text
+ * @returns {"yes" | "no" | "unknown"}
+ */
+export function parseYesNo(text) {
+  const clean = normalize(text);
+  if (!clean) return "unknown";
+
+  const tokens = clean.split(" ");
+  let hasYes = false;
+  let hasNo = false;
+
+  for (const token of tokens) {
+    if (YES_TOKENS.has(token)) hasYes = true;
+    if (NO_TOKENS.has(token)) hasNo = true;
+  }
+
+  if (hasYes && !hasNo) return "yes";
+  if (hasNo && !hasYes) return "no";
+  return "unknown";
+}

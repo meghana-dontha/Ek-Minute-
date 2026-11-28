@@ -3,187 +3,337 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ek Minute — Voice Scam Check</title>
+  <title>ek minute. — Voice Safety Companion</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="app-shell">
-    <!-- Top bar shown on Home and Conversation screens -->
-    <header id="top-bar" class="top-bar hidden">
-      <div class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span id="brand-title" class="brand-title">Ek Minute</span>
-      </div>
-      <div class="top-actions">
+  <!-- Slim Top Navigation -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="ek minute home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5L4.5 5.8V11.4C4.5 16.3 7.7 20.6 12 22C16.3 20.6 19.5 16.3 19.5 11.4V5.8L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M8.5 12V12.5M12 9V15M15.5 10.8V13.6" stroke="#7664E8" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span id="brand-title" class="brand-name">ek minute.</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Primary navigation">
+        <a id="nav-how" href="#how-it-works" class="nav-link">How it works</a>
+        <a id="nav-privacy" href="#privacy-footer" class="nav-link">Your privacy</a>
+        <a id="nav-trusted" href="#trusted-contact" class="nav-link">Trusted contact</a>
         <label class="sr-only" for="lang-select">Language</label>
         <select id="lang-select" class="lang-select" aria-label="Language">
-          <option value="hi-IN">हिन्दी (Hindi)</option>
-          <option value="ta-IN">தமிழ் (Tamil)</option>
-          <option value="en-IN">English</option>
+          <option value="hi-IN">हिन्दी</option>
+          <option value="ta-IN">தமிழ்</option>
+          <option value="en-IN">EN</option>
         </select>
-        <button id="edit-setup-btn" type="button" class="btn-secondary btn-small">
-          Family contact
-        </button>
-      </div>
-    </header>
+      </nav>
+    </div>
+  </header>
 
-    <!-- SCREEN 1: SETUP (first launch or editing contact) -->
-    <section id="screen-setup" class="screen" aria-labelledby="setup-title">
-      <div class="card">
-        <h1 id="setup-title" tabindex="-1">Choose your language</h1>
-        <p id="setup-subtitle" class="muted">
-          A family member can add a contact number once.
-        </p>
+  <main id="top">
+    <!-- HOMEPAGE HERO: Two-column desktop, single-column mobile -->
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <!-- Left column: Editorial copy & actions -->
+        <div class="hero-copy">
+          <p id="hero-eyebrow" class="eyebrow">A LITTLE PAUSE. A LOT OF PROTECTION.</p>
+          <h1 id="hero-headline" class="hero-headline">Before you trust the call, take a minute.</h1>
+          <p id="hero-subcopy" class="hero-subcopy">
+            Someone asking for your OTP, money or personal information? Don't panic. Talk it through with Ek Minute first.
+          </p>
 
-        <div class="lang-grid" role="group" aria-label="Choose language">
-          <button type="button" class="lang-choice" data-lang="hi-IN" aria-pressed="false">
-            <span class="lang-native">हिन्दी</span>
-            <span class="lang-eng">Hindi</span>
-          </button>
-          <button type="button" class="lang-choice" data-lang="ta-IN" aria-pressed="false">
-            <span class="lang-native">தமிழ்</span>
-            <span class="lang-eng">Tamil</span>
-          </button>
-          <button type="button" class="lang-choice" data-lang="en-IN" aria-pressed="false">
-            <span class="lang-native">English</span>
-            <span class="lang-eng">English</span>
-          </button>
-        </div>
+          <ul id="hero-bullets" class="hero-bullets"></ul>
 
-        <form id="setup-form" class="setup-form">
-          <label class="field-label" for="contact-name" id="contact-name-label">
-            Family member's name (optional)
-          </label>
-          <input
-            id="contact-name"
-            name="contactName"
-            type="text"
-            class="text-input"
-            autocomplete="name"
-            placeholder="e.g. Priya"
-          >
-
-          <label class="field-label" for="contact-phone" id="contact-phone-label">
-            Family WhatsApp number (optional)
-          </label>
-          <input
-            id="contact-phone"
-            name="contactPhone"
-            type="tel"
-            inputmode="tel"
-            class="text-input"
-            autocomplete="tel"
-            placeholder="e.g. 9876543210"
-          >
-
-          <button id="setup-save-btn" type="submit" class="btn-primary">
-            Save and continue
-          </button>
-        </form>
-
-        <p id="privacy-notice" class="privacy-note">
-          Nothing you say is stored. Only your language choice and optional family contact stay on this phone.
-        </p>
-      </div>
-    </section>
-
-    <!-- SCREEN 2: HOME (big mic button + try an example) -->
-    <section id="screen-home" class="screen hidden" aria-labelledby="home-tagline">
-      <div class="home-layout">
-        <p id="home-tagline" class="home-tagline">
-          Pause and check a suspicious call before acting.
-        </p>
-
-        <button id="mic-start-btn" type="button" class="mic-hero-btn">
-          <span class="mic-icon" aria-hidden="true">🎙️</span>
-          <span id="mic-btn-main" class="mic-main-label">बोलिए / பேசுங்கள் / Speak</span>
-        </button>
-
-        <p id="mic-btn-sub" class="mic-sub-label">
-          Tap and tell me what the caller said
-        </p>
-
-        <button id="try-example-btn" type="button" class="btn-secondary btn-example">
-          Try an example
-        </button>
-      </div>
-    </section>
-
-    <!-- SCREEN 3: CONVERSATION (live transcript, pulsing ring, questions, Yes/No) -->
-    <section id="screen-conversation" class="screen hidden" aria-live="polite">
-      <div class="conv-layout">
-        <div id="example-banner" class="example-banner hidden">
-          Example mode (sample scam call)
-        </div>
-
-        <div class="listening-header">
-          <div id="pulse-ring" class="pulse-ring" aria-hidden="true">
-            <span class="pulse-core">🎙️</span>
+          <div class="hero-cta-row">
+            <button id="hero-start-btn" type="button" class="btn btn-primary btn-lg">
+              Start a voice check
+            </button>
+            <button id="try-example-btn" type="button" class="btn btn-secondary btn-lg">
+              Try an example
+            </button>
           </div>
-          <p id="conv-status" class="conv-status">Listening… speak slowly and clearly.</p>
+          <button id="try-harmless-btn" type="button" class="btn-text-link">
+            Try a harmless call
+          </button>
         </div>
 
-        <div id="notice-box" class="notice-box hidden" role="alert"></div>
+        <!-- Right column: Focal Voice Interaction Card -->
+        <div class="voice-card-wrap">
+          <section class="voice-card" aria-live="polite" aria-labelledby="voice-card-heading">
+            <div class="voice-card-top">
+              <div class="status-pill" id="voice-status-pill">
+                <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+                <span id="conv-status">Ready when you are.</span>
+              </div>
+              <h2 id="voice-card-heading" class="voice-card-title">Let's talk.</h2>
+              <div id="example-banner" class="example-banner hidden">
+                Example demonstration (no microphone required)
+              </div>
+            </div>
 
-        <div class="transcript-card">
-          <p id="transcript-heading" class="transcript-heading">What I heard</p>
-          <p id="transcript-text" class="transcript-text">Waiting for you to speak…</p>
+            <!-- STATE A: IDLE -->
+            <div id="panel-idle" class="card-panel">
+              <div class="mic-stage">
+                <button id="mic-start-btn" type="button" class="mic-hero-btn" aria-label="Tap and tell us what happened">
+                  <span class="mic-ring" aria-hidden="true"></span>
+                  <span class="mic-core-circle" aria-hidden="true">
+                    <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
+                      <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2"/>
+                      <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                      <path d="M12 18V21M9 21H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                  </span>
+                </button>
+                <p id="mic-label" class="mic-label">Tap and tell us what happened.</p>
+              </div>
+
+              <div class="lang-pills" role="group" aria-label="Choose spoken language">
+                <button type="button" class="lang-pill" data-lang="hi-IN" aria-pressed="false">हिन्दी</button>
+                <button type="button" class="lang-pill" data-lang="ta-IN" aria-pressed="false">தமிழ்</button>
+                <button type="button" class="lang-pill" data-lang="en-IN" aria-pressed="false">English</button>
+              </div>
+
+              <p id="mic-helper-note" class="helper-note">
+                You can speak naturally. You do not need to type.
+              </p>
+            </div>
+
+            <!-- STATES B/C/D/E/G: ACTIVE CONVERSATION -->
+            <div id="panel-active" class="card-panel hidden">
+              <div id="listening-visual" class="listening-visual hidden">
+                <div id="pulse-ring" class="pulse-ring" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                    <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2"/>
+                    <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div id="waveform" class="waveform" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+
+              <div id="analysing-indicator" class="analysing-indicator hidden">
+                <span class="analysing-spinner" aria-hidden="true"></span>
+                <span id="analysing-text">Understanding the warning signs…</span>
+              </div>
+
+              <div id="notice-box" class="notice-box hidden" role="alert"></div>
+
+              <div id="transcript-box" class="transcript-box">
+                <p id="transcript-heading" class="transcript-heading">I heard you say…</p>
+                <p id="transcript-text" class="transcript-text">Your words will appear here as you speak.</p>
+              </div>
+
+              <div id="question-card" class="question-card hidden">
+                <div class="question-meta">
+                  <span id="question-eyebrow" class="question-eyebrow">Ek Minute wants to ask you something.</span>
+                  <span id="question-progress" class="question-progress"></span>
+                </div>
+                <p id="question-text" class="question-text" tabindex="-1"></p>
+                <div class="yesno-grid">
+                  <button id="btn-yes" type="button" class="btn btn-yesno btn-yes">
+                    <span id="yes-main" class="yn-main">YES</span>
+                    <span id="yes-sub" class="yn-sub">Haan / Aama</span>
+                  </button>
+                  <button id="btn-no" type="button" class="btn btn-yesno btn-no">
+                    <span id="no-main" class="yn-main">NO</span>
+                    <span id="no-sub" class="yn-sub">Nahi / Illai</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="retry-actions" class="retry-actions hidden">
+                <button id="retry-mic-btn" type="button" class="btn btn-primary">
+                  Try speaking again
+                </button>
+                <button id="tap-mode-btn" type="button" class="btn btn-secondary">
+                  Use tap-only questions
+                </button>
+              </div>
+
+              <button id="conv-cancel-btn" type="button" class="btn btn-ghost btn-cancel">
+                Stop &amp; reset
+              </button>
+            </div>
+
+            <!-- STATE F: VERDICT -->
+            <div id="panel-verdict" class="card-panel hidden" aria-live="assertive">
+              <div id="verdict-card" class="verdict-box verdict-red">
+                <div class="verdict-header-band">
+                  <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
+                  <div>
+                    <p id="verdict-badge" class="verdict-badge">HIGH CONCERN</p>
+                    <h3 id="verdict-headline" class="verdict-headline" tabindex="-1">Suspicious warning signs found.</h3>
+                  </div>
+                </div>
+
+                <p id="verdict-message" class="verdict-message"></p>
+
+                <div id="verdict-reasons-box" class="verdict-reasons hidden">
+                  <p id="reasons-title" class="reasons-title">Why Ek Minute highlighted this</p>
+                  <ul id="verdict-reasons-list" class="reasons-list"></ul>
+                </div>
+
+                <div class="verdict-actions">
+                  <a id="call-1930-link" href="tel:1930" class="btn btn-verdict-primary">
+                    Call 1930 (National Cyber Helpline)
+                  </a>
+                  <button id="tell-family-btn" type="button" class="btn btn-secondary">
+                    Tell my family
+                  </button>
+                  <button id="start-over-btn" type="button" class="btn btn-ghost">
+                    Start over
+                  </button>
+                </div>
+                <p id="desktop-call-note" class="verdict-footnote"></p>
+              </div>
+            </div>
+
+            <!-- FAMILY SUPPORT PANEL -->
+            <div id="panel-family" class="card-panel hidden">
+              <h3 id="family-panel-title" class="panel-subtitle" tabindex="-1">Contact your trusted person</h3>
+              <p id="family-panel-sub" class="panel-subtext">
+                Your family member can help you verify the situation.
+              </p>
+
+              <div id="family-contact-summary" class="family-contact-summary"></div>
+
+              <label class="sr-only" for="family-message-preview">Prefilled family message</label>
+              <textarea
+                id="family-message-preview"
+                class="input-control message-preview"
+                rows="3"
+                readonly
+              ></textarea>
+
+              <div class="family-actions">
+                <a
+                  id="open-whatsapp-link"
+                  href="https://wa.me/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-trust"
+                >
+                  Open WhatsApp
+                </a>
+                <button id="copy-message-btn" type="button" class="btn btn-secondary">
+                  Copy message
+                </button>
+                <button id="back-to-verdict-btn" type="button" class="btn btn-ghost">
+                  Back to result
+                </button>
+              </div>
+            </div>
+
+            <div id="debug-bar" class="debug-bar hidden" aria-live="off"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRUST & EXPLANATION SECTION -->
+    <section id="how-it-works" class="info-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="steps-heading" class="section-title">Three simple steps. One more confident decision.</h2>
         </div>
 
-        <div id="question-card" class="question-card hidden">
-          <p id="question-text" class="question-text"></p>
-          <div class="yesno-grid">
-            <button id="btn-yes" type="button" class="btn-yesno btn-yes">Yes</button>
-            <button id="btn-no" type="button" class="btn-yesno btn-no">No</button>
+        <div id="steps-grid" class="steps-grid"></div>
+
+        <div class="signs-block">
+          <h2 id="signs-heading" class="section-title signs-title">What warning signs do we look for?</h2>
+          <div id="signs-grid" class="signs-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRUSTED CONTACT SECTION -->
+    <section id="trusted-contact" class="trusted-section">
+      <div class="container">
+        <div class="trusted-card">
+          <div class="trusted-copy">
+            <h2 id="trusted-heading" class="section-title">You don't have to figure it out alone.</h2>
+            <p id="trusted-subcopy" class="trusted-subcopy">
+              Save one trusted family member once so you can message them in one tap if a call ever feels wrong. Stored only on this device.
+            </p>
+          </div>
+
+          <div class="trusted-form-wrap">
+            <div id="trusted-saved-view" class="trusted-saved-view hidden">
+              <p id="trusted-saved-details" class="trusted-saved-details"></p>
+              <button id="edit-contact-btn" type="button" class="btn btn-secondary">
+                Edit contact
+              </button>
+            </div>
+
+            <form id="setup-form" class="trusted-form">
+              <div class="field-group">
+                <label class="field-label" for="contact-name" id="contact-name-label">
+                  Trusted person's name
+                </label>
+                <input
+                  id="contact-name"
+                  name="contactName"
+                  type="text"
+                  class="input-control"
+                  autocomplete="name"
+                  placeholder="e.g. Priya"
+                >
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="contact-phone" id="contact-phone-label">
+                  Mobile number (with country code)
+                </label>
+                <input
+                  id="contact-phone"
+                  name="contactPhone"
+                  type="tel"
+                  inputmode="tel"
+                  class="input-control"
+                  autocomplete="tel"
+                  placeholder="e.g. +91 9876543210"
+                >
+              </div>
+
+              <button id="setup-save-btn" type="submit" class="btn btn-primary">
+                Save trusted contact
+              </button>
+              <p id="contact-saved-toast" class="saved-toast hidden" role="status"></p>
+            </form>
           </div>
         </div>
-
-        <div id="retry-actions" class="retry-actions hidden">
-          <button id="retry-mic-btn" type="button" class="btn-primary">
-            Press mic to speak again
-          </button>
-          <button id="tap-mode-btn" type="button" class="btn-secondary">
-            Answer by tapping instead
-          </button>
-        </div>
-
-        <button id="conv-cancel-btn" type="button" class="btn-secondary btn-cancel">
-          Back
-        </button>
       </div>
     </section>
-
-    <!-- SCREEN 4: VERDICT (full-screen colour + icon + words + 1930 + WhatsApp) -->
-    <section id="screen-verdict" class="screen hidden" aria-live="assertive">
-      <div id="verdict-card" class="verdict-surface verdict-red">
-        <div class="verdict-top">
-          <div id="verdict-icon" class="verdict-icon" aria-hidden="true">🛑</div>
-          <p id="verdict-badge" class="verdict-badge">HIGH RISK — STOP</p>
-          <h1 id="verdict-headline" class="verdict-headline" tabindex="-1">This looks like a scam</h1>
-          <p id="verdict-message" class="verdict-message"></p>
-        </div>
-
-        <div class="verdict-actions">
-          <a id="call-1930-link" href="tel:1930" class="btn-action btn-call-1930">
-            Call 1930 (Cyber Helpline)
-          </a>
-          <a
-            id="tell-family-link"
-            href="https://wa.me/"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn-action btn-whatsapp"
-          >
-            Tell my family on WhatsApp
-          </a>
-          <button id="start-over-btn" type="button" class="btn-action btn-start-over">
-            Start over
-          </button>
-        </div>
-      </div>
-    </section>
-    <div id="debug-bar" class="debug-bar hidden" aria-live="off"></div>
   </main>
+
+  <!-- MINIMAL FOOTER -->
+  <footer id="privacy-footer" class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <div>
+          <p class="footer-brand">ek minute.</p>
+          <p id="footer-tagline" class="footer-tagline">Take a minute before you take action.</p>
+        </div>
+
+        <nav class="footer-links" aria-label="Footer navigation">
+          <a id="footer-how" href="#how-it-works">How it works</a>
+          <a id="footer-privacy" href="#privacy-footer">Privacy</a>
+          <a id="footer-emergency" href="tel:1930">Emergency help (1930)</a>
+          <a id="footer-contact" href="#trusted-contact">Contact information</a>
+        </nav>
+      </div>
+
+      <div class="footer-legal">
+        <p id="footer-disclaimer"></p>
+        <p id="footer-privacy-note"></p>
+      </div>
+    </div>
+  </footer>
 
   <script type="module" src="js/main.js"></script>
 </body>

@@ -3,43 +3,59 @@ import { createScorer } from "./rules.js";
 import { createFlowController, STATES } from "./flow.js";
 
 /**
- * Storage keys. Only language and optional family contact are persisted.
+ * Storage keys. Only language and optional trusted contact are persisted.
  * Transcripts and call descriptions are never saved to localStorage.
  */
 const STORAGE_LANG_KEY = "ek_minute_lang";
 const STORAGE_CONTACT_KEY = "ek_minute_contact";
 
-const screens = {
-  setup: document.getElementById("screen-setup"),
-  home: document.getElementById("screen-home"),
-  conversation: document.getElementById("screen-conversation"),
-  verdict: document.getElementById("screen-verdict")
-};
-
-const topBar = document.getElementById("top-bar");
 const langSelect = document.getElementById("lang-select");
-const setupForm = document.getElementById("setup-form");
-const contactNameInput = document.getElementById("contact-name");
-const contactPhoneInput = document.getElementById("contact-phone");
-const langChoiceButtons = Array.from(document.querySelectorAll(".lang-choice"));
+const langPills = Array.from(document.querySelectorAll(".lang-pill"));
 
-const pulseRing = document.getElementById("pulse-ring");
+const panelIdle = document.getElementById("panel-idle");
+const panelActive = document.getElementById("panel-active");
+const panelVerdict = document.getElementById("panel-verdict");
+const panelFamily = document.getElementById("panel-family");
+
+const voiceStatusPill = document.getElementById("voice-status-pill");
 const convStatus = document.getElementById("conv-status");
+const voiceCardHeading = document.getElementById("voice-card-heading");
+const exampleBanner = document.getElementById("example-banner");
+
+const listeningVisual = document.getElementById("listening-visual");
+const pulseRing = document.getElementById("pulse-ring");
+const analysingIndicator = document.getElementById("analysing-indicator");
+const analysingText = document.getElementById("analysing-text");
 const noticeBox = document.getElementById("notice-box");
+const transcriptBox = document.getElementById("transcript-box");
+const transcriptHeading = document.getElementById("transcript-heading");
 const transcriptText = document.getElementById("transcript-text");
 const questionCard = document.getElementById("question-card");
+const questionEyebrow = document.getElementById("question-eyebrow");
+const questionProgress = document.getElementById("question-progress");
 const questionText = document.getElementById("question-text");
 const yesBtn = document.getElementById("btn-yes");
 const noBtn = document.getElementById("btn-no");
-const exampleBanner = document.getElementById("example-banner");
+const retryActions = document.getElementById("retry-actions");
+const retryMicBtn = document.getElementById("retry-mic-btn");
+const tapModeBtn = document.getElementById("tap-mode-btn");
 const debugBar = document.getElementById("debug-bar");
+
+const setupForm = document.getElementById("setup-form");
+const contactNameInput = document.getElementById("contact-name");
+const contactPhoneInput = document.getElementById("contact-phone");
+const trustedSavedView = document.getElementById("trusted-saved-view");
+const trustedSavedDetails = document.getElementById("trusted-saved-details");
+const contactSavedToast = document.getElementById("contact-saved-toast");
 
 const isDebugMode =
   new URLSearchParams(window.location.search).get("debug") === "1";
 
 const appState = {
-  lang: loadSavedLanguage(),
-  contact: loadSavedContact()
+  lang: loadSavedLanguage() || "en-IN",
+  contact: loadSavedContact(),
+  lastVerdictLevel: "amber",
+  lastCategories: []
 };
 
 let activeScorer = null;
@@ -68,107 +84,273 @@ function loadSavedContact() {
   }
 }
 
-function saveSettings(lang, contact) {
+function saveLanguage(lang) {
   appState.lang = lang;
-  appState.contact = contact;
   try {
     localStorage.setItem(STORAGE_LANG_KEY, lang);
-    localStorage.setItem(STORAGE_CONTACT_KEY, JSON.stringify(contact));
   } catch {
-    // Storage unavailable (e.g. private browsing restrictions); keep in memory.
+    // Storage unavailable (private browsing); keep in memory.
   }
 }
 
-/**
- * Show exactly one of the four screens at a time and move keyboard focus cleanly.
- */
-export function showScreen(name) {
-  Object.entries(screens).forEach(([key, el]) => {
-    el.classList.toggle("hidden", key !== name);
-  });
-  const showHeader = name === "home" || name === "conversation";
-  topBar.classList.toggle("hidden", !showHeader);
-
-  const focusTargets = {
-    setup: document.getElementById("setup-title"),
-    home: document.getElementById("mic-start-btn"),
-    verdict: document.getElementById("verdict-headline")
-  };
-  focusTargets[name]?.focus({ preventScroll: true });
+function saveContact(contact) {
+  appState.contact = contact;
+  try {
+    localStorage.setItem(STORAGE_CONTACT_KEY, JSON.stringify(contact));
+  } catch {
+    // Storage unavailable; keep in memory.
+  }
 }
 
-/**
- * Apply the currently active language bundle to all static labels.
- */
+function showCardPanel(panelName) {
+  panelIdle.classList.toggle("hidden", panelName !== "idle");
+  panelActive.classList.toggle("hidden", panelName !== "active");
+  panelVerdict.classList.toggle("hidden", panelName !== "verdict");
+  panelFamily.classList.toggle("hidden", panelName !== "family");
+}
+
+function renderStaticLists(s) {
+  const heroBullets = document.getElementById("hero-bullets");
+  heroBullets.innerHTML = "";
+  for (const item of s.heroBullets) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="bullet-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+    const span = document.createElement("span");
+    span.textContent = item;
+    li.appendChild(span);
+    heroBullets.appendChild(li);
+  }
+
+  const STEP_ICONS = [
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5 11C5 14.866 8.134 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3L4.5 6.3V11.8C4.5 16.6 7.7 20.8 12 22C16.3 20.8 19.5 16.6 19.5 11.8V6.3L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12L11 14L15 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 12H19M13 6L19 12L13 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  ];
+
+  const stepsGrid = document.getElementById("steps-grid");
+  stepsGrid.innerHTML = "";
+  s.steps.forEach((step, idx) => {
+    const card = document.createElement("article");
+    card.className = "step-card";
+    card.innerHTML = `<div class="step-icon-box" aria-hidden="true">${STEP_ICONS[idx] || ""}</div>`;
+    const num = document.createElement("p");
+    num.className = "step-num";
+    num.textContent = step.num;
+    const title = document.createElement("h3");
+    title.className = "step-title";
+    title.textContent = step.title;
+    const body = document.createElement("p");
+    body.className = "step-body";
+    body.textContent = step.body;
+    card.append(num, title, body);
+    stepsGrid.appendChild(card);
+  });
+
+  const signsGrid = document.getElementById("signs-grid");
+  signsGrid.innerHTML = "";
+  for (const sign of s.signsCards) {
+    const card = document.createElement("article");
+    card.className = "sign-card";
+    const title = document.createElement("h3");
+    title.className = "sign-title";
+    title.textContent = sign.title;
+    const body = document.createElement("p");
+    body.className = "sign-body";
+    body.textContent = sign.body;
+    card.append(title, body);
+    signsGrid.appendChild(card);
+  }
+}
+
+function syncTrustedContactView() {
+  const hasContact = Boolean(appState.contact.name || appState.contact.phone);
+  if (hasContact) {
+    const summary = [appState.contact.name, appState.contact.phone]
+      .filter(Boolean)
+      .join(" · ");
+    trustedSavedDetails.textContent = summary;
+    trustedSavedView.classList.remove("hidden");
+    setupForm.classList.add("hidden");
+  } else {
+    trustedSavedView.classList.add("hidden");
+    setupForm.classList.remove("hidden");
+  }
+}
+
 export function applyLanguageStrings() {
-  const lang = appState.lang || "hi-IN";
+  const lang = appState.lang || "en-IN";
   const s = getStrings(lang);
 
   document.documentElement.lang = lang;
   document.getElementById("brand-title").textContent = s.appTitle;
   langSelect.value = lang;
 
-  // Setup screen
-  document.getElementById("setup-title").textContent = s.setupTitle;
-  document.getElementById("setup-subtitle").textContent = s.setupSubtitle;
+  langPills.forEach((pill) => {
+    pill.setAttribute("aria-pressed", pill.dataset.lang === lang ? "true" : "false");
+  });
+
+  // Top nav & footer links
+  document.getElementById("nav-how").textContent = s.navHowItWorks;
+  document.getElementById("nav-privacy").textContent = s.navPrivacy;
+  document.getElementById("nav-trusted").textContent = s.navTrustedContact;
+  document.getElementById("footer-how").textContent = s.navHowItWorks;
+  document.getElementById("footer-privacy").textContent = s.navPrivacy;
+  document.getElementById("footer-emergency").textContent = `${s.navEmergency} (1930)`;
+  document.getElementById("footer-contact").textContent = s.navTrustedContact;
+
+  // Hero
+  document.getElementById("hero-eyebrow").textContent = s.heroEyebrow;
+  document.getElementById("hero-headline").textContent = s.heroHeadline;
+  document.getElementById("hero-subcopy").textContent = s.heroSubcopy;
+  document.getElementById("hero-start-btn").textContent = s.heroPrimaryBtn;
+  document.getElementById("try-example-btn").textContent = s.heroSecondaryBtn;
+  document.getElementById("try-harmless-btn").textContent = s.heroHarmlessBtn;
+
+  // Voice card idle & controls
+  voiceCardHeading.textContent = s.cardHeading;
+  if (flow.getState() === STATES.HOME) {
+    convStatus.textContent = s.statusReady;
+  }
+  document.getElementById("mic-label").textContent = s.micLabel;
+  document.getElementById("mic-helper-note").textContent = s.micHelperNote;
+  exampleBanner.textContent = s.exampleBadge;
+  analysingText.textContent = s.statusAnalysing;
+  retryMicBtn.textContent = s.retryMicBtn;
+  tapModeBtn.textContent = s.switchToTapBtn;
+  document.getElementById("conv-cancel-btn").textContent = s.cancelBtn;
+
+  // Verdict & family
+  document.getElementById("reasons-title").textContent = s.reasonsTitle;
+  document.getElementById("call-1930-link").textContent = s.call1930Btn;
+  document.getElementById("tell-family-btn").textContent = s.tellFamilyBtn;
+  document.getElementById("start-over-btn").textContent = s.startOverBtn;
+  document.getElementById("desktop-call-note").textContent = s.desktopCallNote;
+
+  document.getElementById("family-panel-title").textContent = s.familyPanelTitle;
+  document.getElementById("family-panel-sub").textContent = s.familyPanelSub;
+  document.getElementById("open-whatsapp-link").textContent = s.openWhatsAppBtn;
+  document.getElementById("copy-message-btn").textContent = s.copyMessageBtn;
+  document.getElementById("back-to-verdict-btn").textContent = s.closeFamilyBtn;
+
+  // Explanation & trusted contact sections
+  document.getElementById("steps-heading").textContent = s.stepsHeading;
+  document.getElementById("signs-heading").textContent = s.signsHeading;
+  document.getElementById("trusted-heading").textContent = s.trustedHeading;
+  document.getElementById("trusted-subcopy").textContent = s.trustedSubcopy;
   document.getElementById("contact-name-label").textContent = s.contactNameLabel;
   contactNameInput.placeholder = s.contactNamePlaceholder;
   document.getElementById("contact-phone-label").textContent = s.contactPhoneLabel;
   contactPhoneInput.placeholder = s.contactPhonePlaceholder;
-  document.getElementById("setup-save-btn").textContent = s.setupSaveBtn;
-  document.getElementById("privacy-notice").textContent = s.privacyNotice;
+  document.getElementById("setup-save-btn").textContent = s.saveContactBtn;
+  document.getElementById("edit-contact-btn").textContent = s.editContactBtn;
 
-  langChoiceButtons.forEach((btn) => {
-    const selected = btn.dataset.lang === lang;
-    btn.classList.toggle("active", selected);
-    btn.setAttribute("aria-pressed", selected ? "true" : "false");
-  });
+  // Footer legal
+  document.getElementById("footer-tagline").textContent = s.footerTagline;
+  document.getElementById("footer-disclaimer").textContent = s.disclaimerText;
+  document.getElementById("footer-privacy-note").textContent = s.privacyFootnote;
 
-  // Home screen
-  document.getElementById("edit-setup-btn").textContent = s.editSetupBtn;
-  document.getElementById("home-tagline").textContent = s.appTagline;
-  document.getElementById("mic-btn-main").textContent = s.micButtonMain;
-  document.getElementById("mic-btn-sub").textContent = s.micButtonSub;
-  document.getElementById("try-example-btn").textContent = s.tryExampleBtn;
-
-  // Conversation screen
-  document.getElementById("transcript-heading").textContent = s.transcriptHeading;
-  yesBtn.textContent = s.yesBtn;
-  noBtn.textContent = s.noBtn;
-  document.getElementById("conv-cancel-btn").textContent = s.cancelBtn;
-  exampleBanner.textContent = s.exampleBadge;
-
-  // Verdict action buttons
-  document.getElementById("call-1930-link").textContent = s.call1930Btn;
-  document.getElementById("tell-family-link").textContent = s.tellFamilyBtn;
-  document.getElementById("start-over-btn").textContent = s.startOverBtn;
+  renderStaticLists(s);
 }
 
-function buildWhatsAppHref(level, strings) {
-  const cleanDigits = (appState.contact.phone || "").replace(/\D/g, "");
-  const waNumber = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
-  const text = encodeURIComponent(
-    strings.whatsappTemplate.replace("{level}", level.toUpperCase())
-  );
-  return waNumber ? `https://wa.me/${waNumber}?text=${text}` : `https://wa.me/?text=${text}`;
+function normalizePhoneForWhatsApp(rawPhone) {
+  const digits = (rawPhone || "").replace(/\D/g, "");
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  const isValid = normalized.length >= 10 && normalized.length <= 15;
+  return { normalized, isValid };
 }
 
-export function renderVerdict(level) {
-  const lang = appState.lang || "hi-IN";
+function buildWhatsAppHref(messageText) {
+  const { normalized, isValid } = normalizePhoneForWhatsApp(appState.contact.phone);
+  const text = encodeURIComponent(messageText);
+  return isValid
+    ? `https://wa.me/${normalized}?text=${text}`
+    : `https://wa.me/?text=${text}`;
+}
+
+function renderVerdictReasons(categories, strings) {
+  const box = document.getElementById("verdict-reasons-box");
+  const list = document.getElementById("verdict-reasons-list");
+  list.innerHTML = "";
+
+  if (!Array.isArray(categories) || categories.length === 0) {
+    box.classList.add("hidden");
+    return;
+  }
+
+  for (const cat of categories) {
+    const label = strings.reasonLabels?.[cat];
+    if (!label) continue;
+    const li = document.createElement("li");
+    li.textContent = label;
+    list.appendChild(li);
+  }
+
+  box.classList.toggle("hidden", list.children.length === 0);
+}
+
+const VERDICT_SVGS = {
+  red: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M12 3L21 19H3L12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 9V13M12 16.5H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  amber: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8V12.5M12 16H12.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  green: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M8.5 12.5L11 15L15.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+function renderVerdict(level, categories = []) {
+  const lang = appState.lang || "en-IN";
   const s = getStrings(lang);
   const verdict = s.verdicts[level] || s.verdicts.amber;
-  const icons = { red: "🛑", amber: "⚠️", green: "ℹ️" };
+
+  appState.lastVerdictLevel = level;
+  appState.lastCategories = categories;
 
   const card = document.getElementById("verdict-card");
-  card.className = `verdict-surface verdict-${level}`;
+  card.className = `verdict-box verdict-${level}`;
 
-  document.getElementById("verdict-icon").textContent = icons[level] || "⚠️";
+  document.getElementById("verdict-icon").innerHTML = VERDICT_SVGS[level] || VERDICT_SVGS.amber;
   document.getElementById("verdict-badge").textContent = verdict.badge;
   document.getElementById("verdict-headline").textContent = verdict.headline;
   document.getElementById("verdict-message").textContent = verdict.message;
-  document.getElementById("tell-family-link").href = buildWhatsAppHref(level, s);
+  renderVerdictReasons(categories, s);
 
-  showScreen("verdict");
+  convStatus.textContent = verdict.badge;
+  voiceStatusPill.className = level === "green" ? "status-pill" : "status-pill warning";
+
+  showCardPanel("verdict");
+  document.getElementById("verdict-headline").focus({ preventScroll: true });
+}
+
+function renderFamilyPanel() {
+  const lang = appState.lang || "en-IN";
+  const s = getStrings(lang);
+  const summaryEl = document.getElementById("family-contact-summary");
+  const previewEl = document.getElementById("family-message-preview");
+  const waLink = document.getElementById("open-whatsapp-link");
+
+  const hasPhone = Boolean(appState.contact.phone);
+  const { isValid } = normalizePhoneForWhatsApp(appState.contact.phone);
+  const hasContact = Boolean(appState.contact.name || appState.contact.phone);
+
+  if (hasContact) {
+    const display = [appState.contact.name, appState.contact.phone]
+      .filter(Boolean)
+      .join(" · ");
+    summaryEl.textContent =
+      hasPhone && !isValid
+        ? `${s.familyContactLabel} ${display} — ${s.familyInvalidPhone}`
+        : `${s.familyContactLabel} ${display}`;
+  } else {
+    summaryEl.textContent = s.familyNoContact;
+  }
+
+  const msg = s.whatsappTemplate.replace(
+    "{level}",
+    (appState.lastVerdictLevel || "amber").toUpperCase()
+  );
+  previewEl.value = msg;
+  waLink.href = buildWhatsAppHref(msg);
+  document.getElementById("copy-message-btn").textContent = s.copyMessageBtn;
+
+  showCardPanel("family");
+  document.getElementById("family-panel-title").focus({ preventScroll: true });
 }
 
 const scorerReady = fetch("./data/keywords.json")
@@ -185,15 +367,18 @@ const scorerReady = fetch("./data/keywords.json")
   });
 
 const flow = createFlowController({
-  getLang: () => appState.lang || "hi-IN",
-  scoreText: (text) => (activeScorer ? activeScorer.score(text) : { points: 0, categories: [], matched: {}, level: "green" }),
+  getLang: () => appState.lang || "en-IN",
+  scoreText: (text) =>
+    activeScorer
+      ? activeScorer.score(text)
+      : { points: 0, categories: [], matched: {}, level: "green" },
   onDebug: (state, reason) => {
     if (!isDebugMode) return;
     debugBar.classList.remove("hidden");
     debugBar.textContent = `state=${state} | reason=${reason}`;
   },
   onRender: (state, data) => {
-    const s = getStrings(appState.lang || "hi-IN");
+    const s = getStrings(appState.lang || "en-IN");
 
     if (data.clearTranscriptOnly) {
       transcriptText.textContent = s.transcriptEmpty;
@@ -201,20 +386,39 @@ const flow = createFlowController({
     }
 
     if (state === STATES.HOME) {
+      exampleBanner.classList.add("hidden");
+      voiceStatusPill.className = "status-pill";
+      convStatus.textContent = s.statusReady;
       transcriptText.textContent = s.transcriptEmpty;
-      showScreen("home");
+      showCardPanel("idle");
       return;
     }
 
     if (state === STATES.VERDICT) {
-      renderVerdict(data.level || "amber");
+      renderVerdict(data.level || "amber", data.categories || []);
       return;
     }
 
-    // Conversation states: PROMPTING, LISTENING, CONFIRMING, ASKING, TAP_ONLY
+    // Active conversation states: PROMPTING, LISTENING, CONFIRMING, ANALYSING, ASKING, TAP_ONLY
     exampleBanner.classList.toggle("hidden", !data.isExample);
+    convStatus.textContent = data.statusText || s.statusListening;
+
+    voiceStatusPill.className = data.listening
+      ? "status-pill listening"
+      : state === STATES.ANALYSING
+        ? "status-pill analysing"
+        : data.notice
+          ? "status-pill warning"
+          : "status-pill";
+
+    listeningVisual.classList.toggle("hidden", !data.listening);
     pulseRing.classList.toggle("active", Boolean(data.listening));
-    convStatus.textContent = data.statusText || "";
+    analysingIndicator.classList.toggle("hidden", state !== STATES.ANALYSING);
+
+    const hideTranscriptInPureTap = state === STATES.TAP_ONLY && !data.transcript;
+    transcriptBox.classList.toggle("hidden", hideTranscriptInPureTap);
+    transcriptHeading.textContent =
+      state === STATES.CONFIRMING ? s.confirmPrompt : s.transcriptHeading;
     transcriptText.textContent = data.transcript || s.transcriptEmpty;
 
     if (data.notice) {
@@ -226,22 +430,72 @@ const flow = createFlowController({
     }
 
     if (data.showButtons && data.questionText) {
-      questionText.textContent = data.questionText;
+      if (state === STATES.CONFIRMING) {
+        questionEyebrow.textContent = s.confirmPrompt;
+        questionProgress.textContent = "";
+        questionText.textContent = data.questionText;
+        document.getElementById("yes-main").textContent = s.confirmYesBtn;
+        document.getElementById("yes-sub").textContent = "";
+        document.getElementById("no-main").textContent = s.confirmNoBtn;
+        document.getElementById("no-sub").textContent = "";
+      } else {
+        questionEyebrow.textContent = s.questionEyebrow;
+        questionProgress.textContent =
+          data.questionIndex && data.questionTotal
+            ? s.questionProgress
+                .replace("{current}", String(data.questionIndex))
+                .replace("{total}", String(data.questionTotal))
+            : "";
+        questionText.textContent = data.questionText;
+        document.getElementById("yes-main").textContent = s.yesBtnMain;
+        document.getElementById("yes-sub").textContent = s.yesBtnSub;
+        document.getElementById("no-main").textContent = s.noBtnMain;
+        document.getElementById("no-sub").textContent = s.noBtnSub;
+      }
       questionCard.classList.remove("hidden");
     } else {
-      questionText.textContent = "";
       questionCard.classList.add("hidden");
     }
 
+    retryActions.classList.toggle("hidden", !data.showRetryActions);
     yesBtn.classList.toggle("btn-simulated-pick", data.highlightChoice === "yes");
     noBtn.classList.toggle("btn-simulated-pick", data.highlightChoice === "no");
 
-    showScreen("conversation");
+    showCardPanel("active");
   }
 });
 
+async function launchVoiceCheck() {
+  document.querySelector(".voice-card")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  await scorerReady;
+  const s = getStrings(appState.lang || "en-IN");
+  if (keywordsLoadFailed) {
+    flow.startVoiceFlow({ forceTapOnly: true, notice: s.tapOnlyNotice });
+    return;
+  }
+  flow.startVoiceFlow();
+}
+
+async function launchExample(kind = "scam") {
+  document.querySelector(".voice-card")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  await scorerReady;
+  const s = getStrings(appState.lang || "en-IN");
+  if (keywordsLoadFailed) {
+    flow.startVoiceFlow({ forceTapOnly: true, notice: s.tapOnlyNotice });
+    return;
+  }
+  flow.startExampleFlow({ kind });
+}
+
+function handleLanguageChange(newLang) {
+  if (!SUPPORTED_LANGUAGES.includes(newLang)) return;
+  flow.cancel();
+  saveLanguage(newLang);
+  applyLanguageStrings();
+}
+
 function handleUnexpectedFailure() {
-  const s = getStrings(appState.lang || "hi-IN");
+  const s = getStrings(appState.lang || "en-IN");
   flow.enterTapOnlyWithNotice(s.tapOnlyNotice);
 }
 
@@ -249,66 +503,29 @@ function init() {
   window.addEventListener("error", handleUnexpectedFailure);
   window.addEventListener("unhandledrejection", handleUnexpectedFailure);
 
-  let pendingLang = appState.lang || "hi-IN";
   contactNameInput.value = appState.contact.name;
   contactPhoneInput.value = appState.contact.phone;
-
-  langChoiceButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      pendingLang = btn.dataset.lang;
-      appState.lang = pendingLang;
-      applyLanguageStrings();
-    });
-  });
-
-  setupForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    saveSettings(pendingLang, {
-      name: contactNameInput.value.trim(),
-      phone: contactPhoneInput.value.trim()
-    });
-    applyLanguageStrings();
-    showScreen("home");
-  });
+  syncTrustedContactView();
 
   langSelect.addEventListener("change", () => {
-    flow.cancel();
-    saveSettings(langSelect.value, appState.contact);
-    pendingLang = langSelect.value;
-    applyLanguageStrings();
+    handleLanguageChange(langSelect.value);
   });
 
-  document.getElementById("edit-setup-btn").addEventListener("click", () => {
-    flow.cancel();
-    pendingLang = appState.lang || "hi-IN";
-    contactNameInput.value = appState.contact.name;
-    contactPhoneInput.value = appState.contact.phone;
-    applyLanguageStrings();
-    showScreen("setup");
+  langPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      handleLanguageChange(pill.dataset.lang);
+    });
   });
 
-  document.getElementById("mic-start-btn").addEventListener("click", async () => {
-    await scorerReady;
-    const s = getStrings(appState.lang || "hi-IN");
-    if (keywordsLoadFailed) {
-      flow.startVoiceFlow({ forceTapOnly: true, notice: s.tapOnlyNotice });
-      return;
-    }
-    flow.startVoiceFlow();
-  });
-
-  document.getElementById("try-example-btn").addEventListener("click", async () => {
-    await scorerReady;
-    const s = getStrings(appState.lang || "hi-IN");
-    if (keywordsLoadFailed) {
-      flow.startVoiceFlow({ forceTapOnly: true, notice: s.tapOnlyNotice });
-      return;
-    }
-    flow.startExampleFlow();
-  });
+  document.getElementById("hero-start-btn").addEventListener("click", launchVoiceCheck);
+  document.getElementById("mic-start-btn").addEventListener("click", launchVoiceCheck);
+  document.getElementById("try-example-btn").addEventListener("click", () => launchExample("scam"));
+  document.getElementById("try-harmless-btn").addEventListener("click", () => launchExample("harmless"));
 
   yesBtn.addEventListener("click", () => flow.submitTap("yes"));
   noBtn.addEventListener("click", () => flow.submitTap("no"));
+  retryMicBtn.addEventListener("click", () => flow.submitTap("retry"));
+  tapModeBtn.addEventListener("click", () => flow.submitTap("tap-only"));
 
   document.getElementById("conv-cancel-btn").addEventListener("click", () => {
     flow.cancel();
@@ -318,8 +535,49 @@ function init() {
     flow.cancel();
   });
 
+  document.getElementById("tell-family-btn").addEventListener("click", renderFamilyPanel);
+
+  document.getElementById("back-to-verdict-btn").addEventListener("click", () => {
+    renderVerdict(appState.lastVerdictLevel, appState.lastCategories);
+  });
+
+  document.getElementById("copy-message-btn").addEventListener("click", async () => {
+    const s = getStrings(appState.lang || "en-IN");
+    const preview = document.getElementById("family-message-preview");
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(preview.value);
+      } else {
+        preview.select();
+        document.execCommand("copy");
+      }
+      document.getElementById("copy-message-btn").textContent = s.copiedMessageBtn;
+    } catch {
+      preview.select();
+    }
+  });
+
+  setupForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveContact({
+      name: contactNameInput.value.trim(),
+      phone: contactPhoneInput.value.trim()
+    });
+    const s = getStrings(appState.lang || "en-IN");
+    contactSavedToast.textContent = s.savedContactToast;
+    contactSavedToast.classList.remove("hidden");
+    syncTrustedContactView();
+  });
+
+  document.getElementById("edit-contact-btn").addEventListener("click", () => {
+    trustedSavedView.classList.add("hidden");
+    setupForm.classList.remove("hidden");
+    contactSavedToast.classList.add("hidden");
+    contactNameInput.focus();
+  });
+
   applyLanguageStrings();
-  showScreen(appState.lang ? "home" : "setup");
+  showCardPanel("idle");
 }
 
 init();

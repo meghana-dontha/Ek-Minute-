@@ -1,7 +1,6 @@
 /**
  * All spoken and on-screen strings for Ek Minute, grouped by BCP-47 language tag.
- * Keeping every user-facing sentence in one file makes native-speaker review
- * and future language additions straightforward.
+ * Hindi and Tamil strings are tagged for native-speaker review.
  */
 
 export const SUPPORTED_LANGUAGES = ["hi-IN", "ta-IN", "en-IN"];
@@ -10,268 +9,503 @@ export const STRINGS = {
   "en-IN": {
     langName: "English",
     langNativeLabel: "English",
-    appTitle: "Ek Minute",
-    appTagline: "Pause and check a suspicious call before acting.",
+    appTitle: "ek minute.",
 
-    // Setup screen
-    setupTitle: "Choose your language",
-    setupSubtitle: "A family member can add a contact number once.",
-    contactNameLabel: "Family member's name (optional)",
-    contactNamePlaceholder: "e.g. Priya",
-    contactPhoneLabel: "Family WhatsApp number (optional)",
-    contactPhonePlaceholder: "e.g. 9876543210",
-    setupSaveBtn: "Save and continue",
-    privacyNotice:
-      "Nothing you say is stored. Only your language choice and optional family contact stay on this phone.",
+    // Top Navigation & Footer links
+    navHowItWorks: "How it works",
+    navPrivacy: "Your privacy",
+    navTrustedContact: "Trusted contact",
+    navEmergency: "Emergency help",
 
-    // Home screen
-    micButtonMain: "बोलिए / பேசுங்கள் / Speak",
-    micButtonSub: "Tap and tell me what the caller said",
-    tryExampleBtn: "Try an example",
-    editSetupBtn: "Family contact",
-    switchLangLabel: "Language:",
+    // Hero Left
+    heroEyebrow: "A LITTLE PAUSE. A LOT OF PROTECTION.",
+    heroHeadline: "Before you trust the call, take a minute.",
+    heroSubcopy:
+      "Someone asking for your OTP, money or personal information? Don't panic. Talk it through with Ek Minute first.",
+    heroBullets: [
+      "Speak in the language you are comfortable with.",
+      "Understand the warning signs.",
+      "Know what to do next."
+    ],
+    heroPrimaryBtn: "Start a voice check",
+    heroSecondaryBtn: "Try an example",
+    heroHarmlessBtn: "Try a harmless call",
 
-    // Conversation screen
-    listeningStatus: "Listening… speak slowly and clearly.",
-    thinkingStatus: "Checking what you said…",
-    tapOnlyStatus: "Tap Yes or No below to answer.",
+    // Voice Card (States A–G)
+    cardHeading: "Let's talk.",
+    statusReady: "Ready when you are.",
+    statusPrompting: "Listening starts in a moment…",
+    statusListening: "I'm listening",
+    statusAnalysing: "Understanding the warning signs…",
+    statusAsking: "Ek Minute wants to ask you something.",
+    statusTapOnly: "Tap Yes or No below to answer.",
+    micLabel: "Tap and tell us what happened.",
+    micHelperNote: "You can speak naturally. You do not need to type.",
     openPrompt: "Tell me what is happening.",
-    transcriptHeading: "What I heard",
-    transcriptEmpty: "Waiting for you to speak…",
-    yesBtn: "Yes",
-    noBtn: "No",
-    cancelBtn: "Back",
+    transcriptHeading: "I heard you say…",
+    transcriptEmpty: "Your words will appear here as you speak.",
+    confirmPrompt: "I heard you say… Is that right?",
+    readbackPrompt: 'I heard: "{transcript}". Is that right?',
+    confirmYesBtn: "Yes, that's right",
+    confirmNoBtn: "Try again",
+    questionEyebrow: "Ek Minute wants to ask you something.",
+    questionProgress: "Question {current} of up to {total}",
+    yesBtnMain: "YES",
+    yesBtnSub: "Haan / Aama",
+    noBtnMain: "NO",
+    noBtnSub: "Nahi / Illai",
+    cancelBtn: "Stop & reset",
 
-    // Follow-up questions (asked in order if not already detected)
+    // Follow-up questions (asked one at a time, skipping detected categories)
     questions: {
-      money: "Did they ask you to send money, share an OTP, or give a PIN?",
-      secrecy: "Did they say do not hang up, or do not tell your family?",
-      threat: "Did they threaten arrest, a police case, or blocking your account?"
+      money: "Did the caller ask you to send money, share an OTP or enter your PIN?",
+      secrecy: "Did they tell you not to hang up or not to tell your family?",
+      threat: "Did they threaten you with arrest, a legal case or account blocking?"
     },
 
-    // Error & recovery lines
+    // Error & Fallback (State G)
     silenceRetry:
-      "I couldn't hear you. Turn down the TV, hold the phone closer, press the mic and speak again.",
-    readbackPrompt: 'I heard: "{transcript}". Is that right?',
+      "I couldn't hear you clearly. Lower any background noise, hold the phone closer, and try again.",
     tapOnlyNotice:
-      "Voice recognition is unavailable right now. Please tap Yes or No to answer 3 quick questions.",
+      "Voice input isn't available right now. You can complete the same safety check by tapping Yes or No below.",
     micBlockedNotice:
-      "Microphone access is blocked or not supported in this browser. Switching to tap-only mode.",
+      "Microphone permission is blocked or unsupported in this browser. Switching to tap-only questions.",
     noVoiceNotice:
-      "No spoken voice is installed for this language on your device. Switching to tap-only mode with on-screen text.",
-    retryMicBtn: "Press mic to speak again",
-    switchToTapBtn: "Answer by tapping instead",
+      "No spoken voice is installed for this language on your device. Continue using the clear on-screen questions below.",
+    retryMicBtn: "Try speaking again",
+    switchToTapBtn: "Use tap-only questions",
 
-    // Verdict screen
+    // Verdict (State F)
+    reasonsTitle: "Why Ek Minute highlighted this",
+    reasonLabels: {
+      authority: "Impersonating an authority (police, CBI, ED, bank or court).",
+      threat: "Threats or intimidation (arrest, legal case or frozen account).",
+      money: "Money, UPI, OTP, PIN or remote-access requests.",
+      secrecy: "Secrecy and isolation (told not to hang up or tell family).",
+      urgency: "Artificial urgency (pressured to act immediately or tonight)."
+    },
     verdicts: {
       red: {
-        badge: "HIGH RISK — STOP",
-        headline: "This looks like a scam",
+        badge: "HIGH CONCERN",
+        headline: "Suspicious warning signs found.",
         message:
-          "This looks like a scam. Real police never arrest anyone on a video call. Hang up, don't send anything, and if you already paid or shared an OTP, call 1930 now."
+          "This looks like a scam. Real police or officials never arrest anyone on a video call. Hang up, do not send money or share an OTP, and call 1930 immediately if you already paid or shared details."
       },
       amber: {
-        badge: "BE CAREFUL — PAUSE",
-        headline: "Hold on and check first",
+        badge: "NEEDS ATTENTION",
+        headline: "Some warning signs need attention.",
         message:
-          "Be careful. Don't send money or share anything yet. Ask your family or call 1930."
+          "Please be careful. Do not share OTPs, personal details or money until you independently verify the caller with your family or bank."
       },
       green: {
-        badge: "STAY ALERT",
-        headline: "No clear warning signs found",
-        // Green verdict must NEVER claim the call is "safe".
+        badge: "NO CLEAR SIGNS",
+        headline: "No clear warning signs identified.",
+        // Green must never promise the call is safe.
         message:
-          "I don't see clear warning signs, but never share an OTP or PIN or send money to someone who called you. Ask your family first."
+          "No clear warning signs were found in what you shared. Remember: never share an OTP or PIN or transfer money on an unexpected call. Check with your family first."
       }
     },
-    call1930Btn: "Call 1930 (Cyber Helpline)",
-    tellFamilyBtn: "Tell my family on WhatsApp",
+    call1930Btn: "Call 1930 (National Cyber Helpline)",
+    tellFamilyBtn: "Tell my family",
     startOverBtn: "Start over",
+
+    // Family Support Drawer / Panel
+    familyPanelTitle: "Contact your trusted person",
+    familyPanelSub: "Your family member can help you verify the situation.",
+    familyNoContact:
+      "No trusted contact saved yet. Add one below or copy the message to send manually.",
+    familyContactLabel: "Saved trusted contact:",
+    familyInvalidPhone:
+      "Saved number looks incomplete. You can update it below or select a contact inside WhatsApp.",
     whatsappTemplate:
-      "I just checked a suspicious phone call on Ek Minute. Verdict: {level}. Please call me back when you see this.",
-    exampleTranscript:
-      "Koi police se bol raha hai, mere Aadhaar pe case hai.",
-    exampleBadge: "Example mode (sample scam call)"
+      "I received a suspicious call and need your help. Ek Minute identified some warning signs ({level}). Please call me.",
+    openWhatsAppBtn: "Open WhatsApp",
+    copyMessageBtn: "Copy message",
+    copiedMessageBtn: "Copied!",
+    closeFamilyBtn: "Back to result",
+
+    // Trust & Explanation Section
+    stepsHeading: "Three simple steps. One more confident decision.",
+    steps: [
+      {
+        num: "01 — TELL US",
+        title: "Speak naturally",
+        body: "Describe the call in Hindi, Tamil, or English using your own words."
+      },
+      {
+        num: "02 — WE LISTEN",
+        title: "Check warning signs",
+        body: "Ek Minute checks your description for common scam patterns and asks up to 3 short questions."
+      },
+      {
+        num: "03 — KNOW WHAT TO DO",
+        title: "Clear next steps",
+        body: "Hear a calm explanation, call 1930 if needed, or message a trusted family member."
+      }
+    ],
+    signsHeading: "What warning signs do we look for?",
+    signsCards: [
+      {
+        title: "Impersonating an authority",
+        body: "Callers claiming to be Police, CBI, ED, Customs, Courts, or your Bank."
+      },
+      {
+        title: "Threats and intimidation",
+        body: "Claims of digital arrest, legal warrants, FIRs, or blocked bank accounts."
+      },
+      {
+        title: "Money and OTP requests",
+        body: "Requests for UPI transfers, OTPs, PINs, CVV, or screen-sharing apps like AnyDesk."
+      },
+      {
+        title: "Secrecy and isolation",
+        body: "Telling you to stay on a video call, not hang up, or keep it secret from family."
+      },
+      {
+        title: "Artificial urgency",
+        body: "Pushing you to pay or verify right now, tonight, or within one hour."
+      }
+    ],
+
+    // Trusted Contact Section
+    trustedHeading: "You don't have to figure it out alone.",
+    trustedSubcopy:
+      "Save one trusted family member once so you can message them in one tap if a call ever feels wrong. Stored only on this device.",
+    contactNameLabel: "Trusted person's name",
+    contactNamePlaceholder: "e.g. Priya",
+    contactPhoneLabel: "Mobile number (with country code)",
+    contactPhonePlaceholder: "e.g. +91 9876543210",
+    saveContactBtn: "Save trusted contact",
+    savedContactToast: "Trusted contact saved on this device.",
+    editContactBtn: "Edit contact",
+
+    // Footer & Privacy
+    footerTagline: "Take a minute before you take action.",
+    disclaimerText:
+      "Ek Minute identifies possible warning signs. It is not a guaranteed fraud detector. No warning signs found does not mean a call is safe.",
+    privacyFootnote:
+      "Only your language choice and optional trusted contact stay in local browser storage. Transcripts clear automatically on Start over or 2 minutes after a verdict. Browser-based speech recognition may process audio through an online service; Ek Minute does not intentionally store audio recordings.",
+    desktopCallNote:
+      "On desktop, clicking Call 1930 requires a linked calling app; on a phone it opens your dialer.",
+
+    exampleTranscript: "Koi police se bol raha hai, mere Aadhaar pe case hai.",
+    harmlessExampleTranscript: "Bank ka message aaya ki statement ready hai.",
+    exampleBadge: "Example demonstration (no microphone required)"
   },
 
   "hi-IN": {
     langName: "Hindi",
     langNativeLabel: "हिन्दी",
-    appTitle: "एक मिनट",
-    appTagline: "कोई भी कदम उठाने से पहले एक मिनट रुकें और कॉल जांचें।", // NEEDS NATIVE-SPEAKER REVIEW
+    appTitle: "ek minute.",
 
-    // Setup screen
-    setupTitle: "अपनी भाषा चुनें", // NEEDS NATIVE-SPEAKER REVIEW
-    setupSubtitle: "परिवार का कोई सदस्य एक बार नंबर जोड़ सकता है।", // NEEDS NATIVE-SPEAKER REVIEW
-    contactNameLabel: "परिवार के सदस्य का नाम (ज़रूरी नहीं)", // NEEDS NATIVE-SPEAKER REVIEW
-    contactNamePlaceholder: "जैसे: प्रिया",
-    contactPhoneLabel: "परिवार का व्हाट्सएप नंबर (ज़रूरी नहीं)", // NEEDS NATIVE-SPEAKER REVIEW
-    contactPhonePlaceholder: "जैसे: 9876543210",
-    setupSaveBtn: "सेव करें और आगे बढ़ें", // NEEDS NATIVE-SPEAKER REVIEW
-    privacyNotice:
-      "आपकी कोई बात या आवाज़ कहीं सेव नहीं होती। सिर्फ़ भाषा और परिवार का नंबर इसी फ़ोन पर रहता है।", // NEEDS NATIVE-SPEAKER REVIEW
+    navHowItWorks: "कैसे काम करता है", // NEEDS NATIVE-SPEAKER REVIEW
+    navPrivacy: "आपकी गोपनीयता", // NEEDS NATIVE-SPEAKER REVIEW
+    navTrustedContact: "विश्वसनीय संपर्क", // NEEDS NATIVE-SPEAKER REVIEW
+    navEmergency: "आपातकालीन मदद", // NEEDS NATIVE-SPEAKER REVIEW
 
-    // Home screen
-    micButtonMain: "बोलिए / பேசுங்கள் / Speak",
-    micButtonSub: "दबाएँ और बताएँ कि कॉल करने वाले ने क्या कहा", // NEEDS NATIVE-SPEAKER REVIEW
-    tryExampleBtn: "उदाहरण देखें", // NEEDS NATIVE-SPEAKER REVIEW
-    editSetupBtn: "परिवार का नंबर", // NEEDS NATIVE-SPEAKER REVIEW
-    switchLangLabel: "भाषा:",
+    heroEyebrow: "एक छोटा ठहराव। बड़ी सुरक्षा।", // NEEDS NATIVE-SPEAKER REVIEW
+    heroHeadline: "कॉल पर भरोसा करने से पहले, एक मिनट रुकें।", // NEEDS NATIVE-SPEAKER REVIEW
+    heroSubcopy:
+      "क्या कोई आपसे ओटीपी, पैसे या निजी जानकारी मांग रहा है? घबराएँ नहीं। पहले एक मिनट से बात करें।", // NEEDS NATIVE-SPEAKER REVIEW
+    heroBullets: [
+      "अपनी पसंद की भाषा में सहज होकर बोलें।", // NEEDS NATIVE-SPEAKER REVIEW
+      "ख़तरे के संकेतों को साफ़ समझें।", // NEEDS NATIVE-SPEAKER REVIEW
+      "जानें कि आगे क्या करना है।" // NEEDS NATIVE-SPEAKER REVIEW
+    ],
+    heroPrimaryBtn: "आवाज़ से जाँच शुरू करें", // NEEDS NATIVE-SPEAKER REVIEW
+    heroSecondaryBtn: "उदाहरण देखें", // NEEDS NATIVE-SPEAKER REVIEW
+    heroHarmlessBtn: "सामान्य कॉल उदाहरण", // NEEDS NATIVE-SPEAKER REVIEW
 
-    // Conversation screen
-    listeningStatus: "सुन रही हूँ… धीरे और साफ़ बोलें।", // NEEDS NATIVE-SPEAKER REVIEW
-    thinkingStatus: "जाँच कर रहे हैं…", // NEEDS NATIVE-SPEAKER REVIEW
-    tapOnlyStatus: "जवाब देने के लिए नीचे हाँ या नहीं दबाएँ।", // NEEDS NATIVE-SPEAKER REVIEW
+    cardHeading: "आइए बात करें।", // NEEDS NATIVE-SPEAKER REVIEW
+    statusReady: "जब आप तैयार हों, शुरू करें।", // NEEDS NATIVE-SPEAKER REVIEW
+    statusPrompting: "माइक शुरू हो रहा है…", // NEEDS NATIVE-SPEAKER REVIEW
+    statusListening: "मैं सुन रही हूँ", // NEEDS NATIVE-SPEAKER REVIEW
+    statusAnalysing: "चेतावनी के संकेतों को समझ रहे हैं…", // NEEDS NATIVE-SPEAKER REVIEW
+    statusAsking: "एक मिनट आपसे एक छोटा सवाल पूछना चाहता है।", // NEEDS NATIVE-SPEAKER REVIEW
+    statusTapOnly: "जवाब देने के लिए नीचे हाँ या नहीं दबाएँ।", // NEEDS NATIVE-SPEAKER REVIEW
+    micLabel: "दबाएँ और बताएँ कि क्या हुआ।", // NEEDS NATIVE-SPEAKER REVIEW
+    micHelperNote: "आप स्वाभाविक रूप से बोल सकते हैं। कुछ लिखने की ज़रूरत नहीं।", // NEEDS NATIVE-SPEAKER REVIEW
     openPrompt: "बोलिए, क्या हो रहा है?", // NEEDS NATIVE-SPEAKER REVIEW
-    transcriptHeading: "मैंने यह सुना", // NEEDS NATIVE-SPEAKER REVIEW
-    transcriptEmpty: "आपके बोलने का इंतज़ार है…", // NEEDS NATIVE-SPEAKER REVIEW
-    yesBtn: "हाँ",
-    noBtn: "नहीं",
-    cancelBtn: "वापस",
+    transcriptHeading: "मैंने आपको यह कहते सुना…", // NEEDS NATIVE-SPEAKER REVIEW
+    transcriptEmpty: "बोलने पर आपके शब्द यहाँ दिखाई देंगे।", // NEEDS NATIVE-SPEAKER REVIEW
+    confirmPrompt: "मैंने सुना… क्या यह सही है?", // NEEDS NATIVE-SPEAKER REVIEW
+    readbackPrompt: 'मैंने सुना: "{transcript}"। क्या यह सही है?', // NEEDS NATIVE-SPEAKER REVIEW
+    confirmYesBtn: "हाँ, यह सही है", // NEEDS NATIVE-SPEAKER REVIEW
+    confirmNoBtn: "फिर से कोशिश करें", // NEEDS NATIVE-SPEAKER REVIEW
+    questionEyebrow: "एक मिनट आपसे पूछ रहा है", // NEEDS NATIVE-SPEAKER REVIEW
+    questionProgress: "सवाल {current} (अधिकतम {total} में से)", // NEEDS NATIVE-SPEAKER REVIEW
+    yesBtnMain: "हाँ",
+    yesBtnSub: "Yes",
+    noBtnMain: "नहीं",
+    noBtnSub: "No",
+    cancelBtn: "रोकें और रीसेट करें", // NEEDS NATIVE-SPEAKER REVIEW
 
-    // Follow-up questions
     questions: {
       money: "क्या उन्होंने पैसे भेजने, ओटीपी या पिन बताने को कहा?", // NEEDS NATIVE-SPEAKER REVIEW
       secrecy: "क्या उन्होंने कहा कि फ़ोन मत काटना या परिवार को मत बताना?", // NEEDS NATIVE-SPEAKER REVIEW
       threat: "क्या उन्होंने गिरफ्तारी, पुलिस केस या खाता बंद करने की धमकी दी?" // NEEDS NATIVE-SPEAKER REVIEW
     },
 
-    // Error & recovery lines
     silenceRetry:
-      "मुझे आवाज़ सुनाई नहीं दी। टीवी कम करें, फ़ोन पास लाएँ, माइक दबाकर फिर से बोलें।", // NEEDS NATIVE-SPEAKER REVIEW
-    readbackPrompt: 'मैंने सुना: "{transcript}"। क्या यह सही है?', // NEEDS NATIVE-SPEAKER REVIEW
+      "मुझे साफ़ सुनाई नहीं दिया। आसपास का शोर कम करें, फ़ोन पास लाएँ और फिर से कोशिश करें।", // NEEDS NATIVE-SPEAKER REVIEW
     tapOnlyNotice:
-      "अभी आवाज़ पहचान काम नहीं कर रही है। कृपया हाँ या नहीं दबाकर 3 छोटे सवालों का जवाब दें।", // NEEDS NATIVE-SPEAKER REVIEW
+      "अभी आवाज़ पहचान उपलब्ध नहीं है। नीचे हाँ या नहीं दबाकर आप वही जाँच पूरी कर सकते हैं।", // NEEDS NATIVE-SPEAKER REVIEW
     micBlockedNotice:
-      "माइक्रोफ़ोन बंद है या इस ब्राउज़र में नहीं चल रहा। बटन से जवाब देने का तरीका चालू है।", // NEEDS NATIVE-SPEAKER REVIEW
+      "माइक्रोफ़ोन की अनुमति बंद है या यह ब्राउज़र समर्थित नहीं है। बटन से जवाब देने का तरीका चालू है।", // NEEDS NATIVE-SPEAKER REVIEW
     noVoiceNotice:
-      "इस फ़ोन में इस भाषा की आवाज़ उपलब्ध नहीं है। स्क्रीन पर पढ़कर बटन से जवाब देने का तरीका चालू है।", // NEEDS NATIVE-SPEAKER REVIEW
-    retryMicBtn: "माइक दबाकर फिर से बोलें", // NEEDS NATIVE-SPEAKER REVIEW
-    switchToTapBtn: "बटन से जवाब दें", // NEEDS NATIVE-SPEAKER REVIEW
+      "इस डिवाइस पर इस भाषा की आवाज़ उपलब्ध नहीं है। नीचे स्क्रीन पर दिए सवालों से जाँच जारी रखें।", // NEEDS NATIVE-SPEAKER REVIEW
+    retryMicBtn: "फिर से बोलें", // NEEDS NATIVE-SPEAKER REVIEW
+    switchToTapBtn: "बटन से सवाल हल करें", // NEEDS NATIVE-SPEAKER REVIEW
 
-    // Verdict screen
+    reasonsTitle: "एक मिनट ने यह क्यों चिह्नित किया", // NEEDS NATIVE-SPEAKER REVIEW
+    reasonLabels: {
+      authority: "पुलिस, सीबीआई, ईडी, बैंक या कोर्ट होने का दावा।", // NEEDS NATIVE-SPEAKER REVIEW
+      threat: "गिरफ्तारी, कानूनी केस या खाता बंद करने की धमकी।", // NEEDS NATIVE-SPEAKER REVIEW
+      money: "पैसे, यूपीआई, ओटीपी, पिन या स्क्रीन-शेयर की मांग।", // NEEDS NATIVE-SPEAKER REVIEW
+      secrecy: "बात छिपाने या फ़ोन न काटने का दबाव।", // NEEDS NATIVE-SPEAKER REVIEW
+      urgency: "तुरंत या आज रात कार्रवाई करने का दबाव।" // NEEDS NATIVE-SPEAKER REVIEW
+    },
     verdicts: {
       red: {
-        badge: "बड़ा ख़तरा — रुकें", // NEEDS NATIVE-SPEAKER REVIEW
-        headline: "यह धोखाधड़ी (स्कैम) लगता है", // NEEDS NATIVE-SPEAKER REVIEW
+        badge: "बड़ी चेतावनी", // NEEDS NATIVE-SPEAKER REVIEW
+        headline: "संदिग्ध धोखाधड़ी के संकेत मिले हैं।", // NEEDS NATIVE-SPEAKER REVIEW
         message:
-          "यह धोखाधड़ी लगता है। असली पुलिस कभी वीडियो कॉल पर गिरफ्तार नहीं करती। फ़ोन काट दें, कुछ न भेजें, और अगर पैसे भेज दिए हैं या ओटीपी बता दिया है तो अभी 1930 पर कॉल करें।" // NEEDS NATIVE-SPEAKER REVIEW
+          "यह धोखाधड़ी लगता है। असली पुलिस कभी वीडियो कॉल पर गिरफ्तार नहीं करती। फ़ोन काट दें, पैसे या ओटीपी न भेजें, और अगर पैसे चले गए हैं तो तुरंत 1930 पर कॉल करें।" // NEEDS NATIVE-SPEAKER REVIEW
       },
       amber: {
-        badge: "सावधान रहें — रुकें", // NEEDS NATIVE-SPEAKER REVIEW
-        headline: "जल्दबाज़ी न करें, पहले पूछ लें", // NEEDS NATIVE-SPEAKER REVIEW
+        badge: "ध्यान दें", // NEEDS NATIVE-SPEAKER REVIEW
+        headline: "कुछ चेतावनी संकेतों पर ध्यान देने की ज़रूरत है।", // NEEDS NATIVE-SPEAKER REVIEW
         message:
-          "सावधान रहें। अभी पैसे न भेजें और न कोई जानकारी दें। अपने परिवार से पूछें या 1930 पर कॉल करें।" // NEEDS NATIVE-SPEAKER REVIEW
+          "कृपया सावधान रहें। परिवार या बैंक से अलग से पुष्टि किए बिना ओटीपी, निजी जानकारी या पैसे न दें।" // NEEDS NATIVE-SPEAKER REVIEW
       },
       green: {
-        badge: "सचेत रहें", // NEEDS NATIVE-SPEAKER REVIEW
-        headline: "अभी साफ़ चेतावनी के संकेत नहीं दिखे", // NEEDS NATIVE-SPEAKER REVIEW
-        // Green verdict must NEVER claim the call is "safe".
+        badge: "कोई साफ़ संकेत नहीं", // NEEDS NATIVE-SPEAKER REVIEW
+        headline: "कोई साफ़ चेतावनी संकेत नहीं मिला।", // NEEDS NATIVE-SPEAKER REVIEW
+        // Green must never claim the call is safe.
         message:
-          "मुझे साफ़ ख़तरे के संकेत नहीं दिखे, लेकिन फ़ोन करने वाले किसी भी व्यक्ति को कभी ओटीपी या पिन न बताएँ और न पैसे भेजें। पहले अपने परिवार से पूछें।" // NEEDS NATIVE-SPEAKER REVIEW
+          "आपकी बताई बात में साफ़ चेतावनी नहीं मिली। याद रखें: किसी अनजान कॉल पर कभी ओटीपी, पिन या पैसे न भेजें। पहले परिवार से पूछें।" // NEEDS NATIVE-SPEAKER REVIEW
       }
     },
-    call1930Btn: "1930 पर कॉल करें (साइबर हेल्पलाइन)", // NEEDS NATIVE-SPEAKER REVIEW
-    tellFamilyBtn: "परिवार को व्हाट्सएप पर बताएँ", // NEEDS NATIVE-SPEAKER REVIEW
+    call1930Btn: "1930 पर कॉल करें (राष्ट्रीय साइबर हेल्पलाइन)", // NEEDS NATIVE-SPEAKER REVIEW
+    tellFamilyBtn: "परिवार को बताएँ", // NEEDS NATIVE-SPEAKER REVIEW
     startOverBtn: "फिर से शुरू करें", // NEEDS NATIVE-SPEAKER REVIEW
+
+    familyPanelTitle: "अपने विश्वसनीय व्यक्ति से संपर्क करें", // NEEDS NATIVE-SPEAKER REVIEW
+    familyPanelSub: "आपके परिवार का सदस्य स्थिति की जाँच करने में मदद कर सकता है।", // NEEDS NATIVE-SPEAKER REVIEW
+    familyNoContact:
+      "अभी कोई संपर्क सेव नहीं है। नीचे जोड़ें या संदेश कॉपी करके भेजें।", // NEEDS NATIVE-SPEAKER REVIEW
+    familyContactLabel: "सेव किया गया संपर्क:", // NEEDS NATIVE-SPEAKER REVIEW
+    familyInvalidPhone:
+      "सेव किया गया नंबर अधूरा लगता है। नीचे बदलें या व्हाट्सएप में संपर्क चुनें।", // NEEDS NATIVE-SPEAKER REVIEW
     whatsappTemplate:
-      "मैंने अभी एक संदिग्ध कॉल 'एक मिनट' पर जाँची है। नतीजा: {level}। कृपया यह संदेश देखते ही मुझे कॉल करें।", // NEEDS NATIVE-SPEAKER REVIEW
-    exampleTranscript:
-      "कोई पुलिस से बोल रहा है, मेरे आधार पर केस है।",
-    exampleBadge: "उदाहरण मोड (नकली स्कैम कॉल)"
+      "मुझे एक संदिग्ध कॉल आया है और आपकी मदद चाहिए। एक मिनट ने चेतावनी संकेत ({level}) दिखाए हैं। कृपया मुझे कॉल करें।", // NEEDS NATIVE-SPEAKER REVIEW
+    openWhatsAppBtn: "व्हाट्सएप खोलें", // NEEDS NATIVE-SPEAKER REVIEW
+    copyMessageBtn: "संदेश कॉपी करें", // NEEDS NATIVE-SPEAKER REVIEW
+    copiedMessageBtn: "कॉपी हो गया!", // NEEDS NATIVE-SPEAKER REVIEW
+    closeFamilyBtn: "नतीजे पर लौटें", // NEEDS NATIVE-SPEAKER REVIEW
+
+    stepsHeading: "तीन आसान कदम। एक भरोसेमंद फैसला।", // NEEDS NATIVE-SPEAKER REVIEW
+    steps: [
+      {
+        num: "01 — हमें बताएँ",
+        title: "सहज होकर बोलें",
+        body: "हिन्दी, तमिल या अंग्रेज़ी में अपने शब्दों में बताएँ कि कॉल में क्या कहा गया।"
+      },
+      {
+        num: "02 — हम सुनते हैं",
+        title: "संकेतों की जाँच",
+        body: "एक मिनट आम स्कैम संकेतों की जाँच करता है और ज़रूरी छोटे सवाल पूछता है।"
+      },
+      {
+        num: "03 — जानें क्या करें",
+        title: "स्पष्ट अगला कदम",
+        body: "शांत सलाह सुनें, ज़रूरत हो तो 1930 पर कॉल करें या परिवार को संदेश भेजें।"
+      }
+    ],
+    signsHeading: "हम किन चेतावनी संकेतों को देखते हैं?", // NEEDS NATIVE-SPEAKER REVIEW
+    signsCards: [
+      { title: "अधिकारी बनकर बात करना", body: "पुलिस, सीबीआई, ईडी, कस्टम, कोर्ट या बैंक होने का दावा।" },
+      { title: "धमकी और डराना", body: "डिजिटल अरेस्ट, वारंट, केस या खाता बंद होने का डर दिखाना।" },
+      { title: "पैसे और ओटीपी की मांग", body: "यूपीआई, ओटीपी, पिन, सीवीवी या AnyDesk जैसे ऐप की मांग।" },
+      { title: "बात छिपाने का दबाव", body: "वीडियो कॉल पर बने रहना, फ़ोन न काटना और परिवार को न बताना।" },
+      { title: "बनावटी जल्दबाज़ी", body: "अभी, आज रात या एक घंटे में भुगतान करने का दबाव डालना।" }
+    ],
+
+    trustedHeading: "आपको अकेले फैसला लेने की ज़रूरत नहीं है।", // NEEDS NATIVE-SPEAKER REVIEW
+    trustedSubcopy:
+      "एक विश्वसनीय परिवार सदस्य का नंबर सेव करें ताकि संदिग्ध कॉल आने पर एक क्लिक में मदद मांग सकें। यह सिर्फ़ इसी डिवाइस पर रहता है।", // NEEDS NATIVE-SPEAKER REVIEW
+    contactNameLabel: "विश्वसनीय व्यक्ति का नाम",
+    contactNamePlaceholder: "जैसे: प्रिया",
+    contactPhoneLabel: "मोबाइल नंबर (देश कोड सहित)",
+    contactPhonePlaceholder: "जैसे: +91 9876543210",
+    saveContactBtn: "संपर्क सेव करें",
+    savedContactToast: "विश्वसनीय संपर्क इसी डिवाइस पर सेव हो गया।",
+    editContactBtn: "संपर्क बदलें",
+
+    footerTagline: "कोई भी कदम उठाने से पहले एक मिनट रुकें।", // NEEDS NATIVE-SPEAKER REVIEW
+    disclaimerText:
+      "एक मिनट संभावित चेतावनी संकेतों की पहचान करता है। यह पक्का फ्रॉड डिटेक्टर नहीं है। कोई संकेत न मिलने का मतलब यह नहीं कि कॉल सुरक्षित है।", // NEEDS NATIVE-SPEAKER REVIEW
+    privacyFootnote:
+      "सिर्फ़ भाषा और वैकल्पिक संपर्क इस ब्राउज़र में रहते हैं। रीसेट करने या नतीजे के 2 मिनट बाद बातचीत साफ़ हो जाती है। ब्राउज़र की आवाज़ पहचान ऑनलाइन सेवा का उपयोग कर सकती है; ऐप रिकॉर्डिंग सेव नहीं करता।", // NEEDS NATIVE-SPEAKER REVIEW
+    desktopCallNote:
+      "कंप्यूटर पर 1930 खोलने के लिए कॉलिंग ऐप आवश्यक है; फ़ोन पर डायलर खुलता है।",
+
+    exampleTranscript: "कोई पुलिस से बोल रहा है, मेरे आधार पर केस है।",
+    harmlessExampleTranscript: "बैंक का मैसेज आया कि स्टेटमेंट तैयार है।",
+    exampleBadge: "उदाहरण डेमो (माइक की ज़रूरत नहीं)"
   },
 
   "ta-IN": {
     langName: "Tamil",
     langNativeLabel: "தமிழ்",
-    appTitle: "ஒரு நிமிடம்",
-    appTagline: "எந்த முடிவும் எடுப்பதற்கு முன் ஒரு நிமிடம் நின்று சரிபாருங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+    appTitle: "ek minute.",
 
-    // Setup screen
-    setupTitle: "உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
-    setupSubtitle: "குடும்பத்தினர் ஒருவர் ஒருமுறை எண்ணைச் சேர்க்கலாம்.", // NEEDS NATIVE-SPEAKER REVIEW
-    contactNameLabel: "குடும்ப உறுப்பினர் பெயர் (விருப்பம்)", // NEEDS NATIVE-SPEAKER REVIEW
-    contactNamePlaceholder: "எ.கா. பிரியா",
-    contactPhoneLabel: "குடும்ப வாட்ஸ்அப் எண் (விருப்பம்)", // NEEDS NATIVE-SPEAKER REVIEW
-    contactPhonePlaceholder: "எ.கா. 9876543210",
-    setupSaveBtn: "சேமித்து தொடரவும்", // NEEDS NATIVE-SPEAKER REVIEW
-    privacyNotice:
-      "நீங்கள் பேசுவது எதுவும் சேமிக்கப்படாது. மொழித் தேர்வும் குடும்ப எண்ணும் மட்டுமே இந்த போனில் இருக்கும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    navHowItWorks: "எப்படி செயல்படுகிறது", // NEEDS NATIVE-SPEAKER REVIEW
+    navPrivacy: "தனியுரிமை", // NEEDS NATIVE-SPEAKER REVIEW
+    navTrustedContact: "நம்பகமான தொடர்பு", // NEEDS NATIVE-SPEAKER REVIEW
+    navEmergency: "அவசர உதவி", // NEEDS NATIVE-SPEAKER REVIEW
 
-    // Home screen
-    micButtonMain: "बोलिए / பேசுங்கள் / Speak",
-    micButtonSub: "தட்டி, போனில் பேசியவர் என்ன சொன்னார் என்று சொல்லுங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
-    tryExampleBtn: "உதாரணம் பார்க்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
-    editSetupBtn: "குடும்ப எண்", // NEEDS NATIVE-SPEAKER REVIEW
-    switchLangLabel: "மொழி:",
+    heroEyebrow: "சிறிய இடைவேளை. பெரிய பாதுகாப்பு.", // NEEDS NATIVE-SPEAKER REVIEW
+    heroHeadline: "அழைப்பை நம்பும் முன், ஒரு நிமிடம் நில்லுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+    heroSubcopy:
+      "யாராவது OTP, பணம் அல்லது தனிப்பட்ட தகவல் கேட்கிறார்களா? பதறாதீர்கள். முதலில் ஒரு நிமிடத்துடன் பேசுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+    heroBullets: [
+      "உங்களுக்கு வசதியான மொழியில் பேசுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+      "எச்சரிக்கை அறிகுறிகளைப் புரிந்து கொள்ளுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+      "அடுத்து என்ன செய்ய வேண்டும் என்பதை அறியுங்கள்." // NEEDS NATIVE-SPEAKER REVIEW
+    ],
+    heroPrimaryBtn: "குரல் சரிபார்ப்பைத் தொடங்கு", // NEEDS NATIVE-SPEAKER REVIEW
+    heroSecondaryBtn: "உதாரணம் பார்க்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
+    heroHarmlessBtn: "சாதாரண அழைப்பு உதாரணம்", // NEEDS NATIVE-SPEAKER REVIEW
 
-    // Conversation screen
-    listeningStatus: "கேட்கிறேன்… மெதுவாகவும் தெளிவாகவும் பேசுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
-    thinkingStatus: "சரிபார்க்கிறேன்…", // NEEDS NATIVE-SPEAKER REVIEW
-    tapOnlyStatus: "பதில் அளிக்க கீழே ஆம் அல்லது இல்லை என்பதைத் தட்டவும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    cardHeading: "பேசலாம் வாருங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+    statusReady: "நீங்கள் தயாராக இருக்கும்போது தொடங்கலாம்.", // NEEDS NATIVE-SPEAKER REVIEW
+    statusPrompting: "மைக் தயாராகிறது…", // NEEDS NATIVE-SPEAKER REVIEW
+    statusListening: "நான் கேட்கிறேன்", // NEEDS NATIVE-SPEAKER REVIEW
+    statusAnalysing: "எச்சரிக்கை அறிகுறிகளைச் சரிபார்க்கிறேன்…", // NEEDS NATIVE-SPEAKER REVIEW
+    statusAsking: "ஒரு நிமிடம் உங்களிடம் ஒரு கேள்வி கேட்க விரும்புகிறது.", // NEEDS NATIVE-SPEAKER REVIEW
+    statusTapOnly: "பதில் அளிக்க கீழே ஆம் அல்லது இல்லை என்பதைத் தட்டவும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    micLabel: "தட்டி, என்ன நடந்தது என்று சொல்லுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+    micHelperNote: "இயல்பாகப் பேசலாம். தட்டச்சு செய்ய வேண்டியதில்லை.", // NEEDS NATIVE-SPEAKER REVIEW
     openPrompt: "சொல்லுங்கள், என்ன நடக்குது?", // NEEDS NATIVE-SPEAKER REVIEW
-    transcriptHeading: "நான் கேட்டது", // NEEDS NATIVE-SPEAKER REVIEW
-    transcriptEmpty: "நீங்கள் பேசக் காத்திருக்கிறேன்…", // NEEDS NATIVE-SPEAKER REVIEW
-    yesBtn: "ஆம்",
-    noBtn: "இல்லை",
-    cancelBtn: "பின்னால்",
+    transcriptHeading: "நீங்கள் சொன்னதாக நான் கேட்டது…", // NEEDS NATIVE-SPEAKER REVIEW
+    transcriptEmpty: "நீங்கள் பேசும்போது உங்கள் வார்த்தைகள் இங்கே தெரியும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    confirmPrompt: "நான் கேட்டது சரியா?", // NEEDS NATIVE-SPEAKER REVIEW
+    readbackPrompt: 'நான் கேட்டது: "{transcript}". இது சரியா?', // NEEDS NATIVE-SPEAKER REVIEW
+    confirmYesBtn: "ஆம், இது சரி", // NEEDS NATIVE-SPEAKER REVIEW
+    confirmNoBtn: "மீண்டும் முயற்சி செய்", // NEEDS NATIVE-SPEAKER REVIEW
+    questionEyebrow: "ஒரு நிமிடம் கேட்கிறது", // NEEDS NATIVE-SPEAKER REVIEW
+    questionProgress: "கேள்வி {current} (அதிகபட்சம் {total}-இல்)", // NEEDS NATIVE-SPEAKER REVIEW
+    yesBtnMain: "ஆம்",
+    yesBtnSub: "Yes",
+    noBtnMain: "இல்லை",
+    noBtnSub: "No",
+    cancelBtn: "நிறுத்தி மீட்டமை", // NEEDS NATIVE-SPEAKER REVIEW
 
-    // Follow-up questions
     questions: {
       money: "பணம் அனுப்பவோ, OTP அல்லது PIN சொல்லவோ கேட்டார்களா?", // NEEDS NATIVE-SPEAKER REVIEW
       secrecy: "போனை வைக்காதீர்கள் என்றோ, குடும்பத்திடம் சொல்லாதீர்கள் என்றோ சொன்னார்களா?", // NEEDS NATIVE-SPEAKER REVIEW
       threat: "கைது செய்வோம், வழக்கு போடுவோம், அல்லது வங்கிக் கணக்கை முடக்குவோம் என்று மிரட்டினார்களா?" // NEEDS NATIVE-SPEAKER REVIEW
     },
 
-    // Error & recovery lines
     silenceRetry:
-      "எனக்குக் கேட்கவில்லை. டிவி சத்தத்தைக் குறைத்து, போனை அருகில் பிடித்து, மைக்கைத் தட்டி மீண்டும் பேசுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
-    readbackPrompt: 'நான் கேட்டது: "{transcript}". இது சரியா?', // NEEDS NATIVE-SPEAKER REVIEW
+      "எனக்குத் தெளிவாகக் கேட்கவில்லை. பின்னணி சத்தத்தைக் குறைத்து, போனை அருகில் பிடித்து மீண்டும் முயற்சிக்கவும்.", // NEEDS NATIVE-SPEAKER REVIEW
     tapOnlyNotice:
-      "குரல் பதிவு இப்போது கிடைக்கவில்லை. கீழே உள்ள ஆம் / இல்லை பொத்தான்களைத் தட்டி 3 கேள்விகளுக்குப் பதில் சொல்லுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+      "குரல் உள்ளீடு இப்போது கிடைக்கவில்லை. கீழே ஆம் / இல்லை தட்டி அதே பாதுகாப்புச் சரிபார்ப்பை முடிக்கலாம்.", // NEEDS NATIVE-SPEAKER REVIEW
     micBlockedNotice:
-      "மைக்ரோஃபோன் அனுமதி இல்லை அல்லது இந்த பிரவுசரில் இயங்கவில்லை. தட்டும் முறைக்கு மாறுகிறது.", // NEEDS NATIVE-SPEAKER REVIEW
+      "மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது அல்லது இந்த பிரவுசரில் இல்லை. தட்டும் முறைக்கு மாறுகிறது.", // NEEDS NATIVE-SPEAKER REVIEW
     noVoiceNotice:
-      "இந்த மொழிக்கான குரல் இந்த போனில் இல்லை. திரையில் படித்துத் தட்டும் முறைக்கு மாறுகிறது.", // NEEDS NATIVE-SPEAKER REVIEW
-    retryMicBtn: "மைக்கைத் தட்டி மீண்டும் பேசுங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
-    switchToTapBtn: "தட்டி பதில் சொல்லுங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
+      "இந்த மொழிக்கான குரல் இந்த சாதனத்தில் இல்லை. திரையில் உள்ள கேள்விகளைத் தட்டித் தொடரவும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    retryMicBtn: "மீண்டும் பேசுங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
+    switchToTapBtn: "தட்டிப் பதில் சொல்லவும்", // NEEDS NATIVE-SPEAKER REVIEW
 
-    // Verdict screen
+    reasonsTitle: "ஒரு நிமிடம் ஏன் இதைக் காட்டியது", // NEEDS NATIVE-SPEAKER REVIEW
+    reasonLabels: {
+      authority: "போலீஸ், சிபிஐ, அமலாக்கத்துறை, வங்கி அல்லது நீதிமன்றம் எனக் கூறுதல்.", // NEEDS NATIVE-SPEAKER REVIEW
+      threat: "கைது, வழக்கு அல்லது கணக்கு முடக்கம் என மிரட்டுதல்.", // NEEDS NATIVE-SPEAKER REVIEW
+      money: "பணம், UPI, OTP, PIN அல்லது ரிமோட் செயலி கேட்டல்.", // NEEDS NATIVE-SPEAKER REVIEW
+      secrecy: "ரகசியமாக வைக்கவும் அல்லது போனை வைக்காதே எனக் கூறுதல்.", // NEEDS NATIVE-SPEAKER REVIEW
+      urgency: "உடனே அல்லது இன்றே செய்ய வேண்டும் என அவசரப்படுத்துதல்." // NEEDS NATIVE-SPEAKER REVIEW
+    },
     verdicts: {
       red: {
-        badge: "அதிக ஆபத்து — நிறுத்துங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
-        headline: "இது மோசடி (ஸ்கேம்) போலத் தெரிகிறது", // NEEDS NATIVE-SPEAKER REVIEW
+        badge: "அதிக எச்சரிக்கை", // NEEDS NATIVE-SPEAKER REVIEW
+        headline: "சந்தேகத்திற்குரிய எச்சரிக்கை அறிகுறிகள் உள்ளன.", // NEEDS NATIVE-SPEAKER REVIEW
         message:
-          "இது மோசடி போலத் தெரிகிறது. உண்மையான காவல்துறை ஒருபோதும் வீடியோ காலில் கைது செய்யாது. உடனே போனை வையுங்கள், பணம் எதுவும் அனுப்பாதீர்கள். ஏற்கனவே பணம் அனுப்பியிருந்தால் அல்லது OTP பகிர்ந்திருந்தால் இப்போதே 1930-க்கு அழையுங்கள்." // NEEDS NATIVE-SPEAKER REVIEW
+          "இது மோசடி போலத் தெரிகிறது. உண்மையான போலீஸ் வீடியோ காலில் கைது செய்யாது. போனை வையுங்கள், பணமோ OTP-யோ அனுப்பாதீர்கள். ஏற்கனவே அனுப்பியிருந்தால் உடனே 1930-க்கு அழையுங்கள்." // NEEDS NATIVE-SPEAKER REVIEW
       },
       amber: {
-        badge: "கவனம் — சற்று நில்லுங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
-        headline: "அவசரப்படாமல் சரிபாருங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
+        badge: "கவனம் தேவை", // NEEDS NATIVE-SPEAKER REVIEW
+        headline: "சில எச்சரிக்கை அறிகுறிகளில் கவனம் தேவை.", // NEEDS NATIVE-SPEAKER REVIEW
         message:
-          "கவனமாக இருங்கள். இப்போதைக்குப் பணம் அனுப்பாதீர்கள், எந்தத் தகவலும் பகிராதீர்கள். உங்கள் குடும்பத்தினரிடம் கேளுங்கள் அல்லது 1930-க்கு அழையுங்கள்." // NEEDS NATIVE-SPEAKER REVIEW
+          "கவனமாக இருங்கள். உங்கள் குடும்பம் அல்லது வங்கியுடன் தனியாக உறுதிப்படுத்தும் வரை OTP, தகவல் அல்லது பணம் பகிராதீர்கள்." // NEEDS NATIVE-SPEAKER REVIEW
       },
       green: {
-        badge: "விழிப்புடன் இருங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
-        headline: "தெளிவான எச்சரிக்கை அறிகுறிகள் இல்லை", // NEEDS NATIVE-SPEAKER REVIEW
-        // Green verdict must NEVER claim the call is "safe".
+        badge: "தெளிவான அறிகுறிகள் இல்லை", // NEEDS NATIVE-SPEAKER REVIEW
+        headline: "தெளிவான எச்சரிக்கை அறிகுறிகள் கண்டறியப்படவில்லை.", // NEEDS NATIVE-SPEAKER REVIEW
+        // Green must never claim the call is safe.
         message:
-          "தெளிவான ஆபத்து அறிகுறிகள் தெரியவில்லை, ஆனால் உங்களை அழைத்த யாருக்கும் ஒருபோதும் OTP அல்லது PIN சொல்லாதீர்கள், பணமும் அனுப்பாதீர்கள். முதலில் உங்கள் குடும்பத்தினரிடம் கேளுங்கள்." // NEEDS NATIVE-SPEAKER REVIEW
+          "நீங்கள் பகிர்ந்ததில் தெளிவான எச்சரிக்கை அறிகுறிகள் இல்லை. நினைவில் கொள்ளுங்கள்: எதிர்பாராத அழைப்பில் ஒருபோதும் OTP, PIN அல்லது பணம் அனுப்பாதீர்கள். முதலில் குடும்பத்திடம் கேளுங்கள்." // NEEDS NATIVE-SPEAKER REVIEW
       }
     },
-    call1930Btn: "1930-க்கு அழைக்கவும் (சைபர் உதவி)", // NEEDS NATIVE-SPEAKER REVIEW
-    tellFamilyBtn: "குடும்பத்திற்கு வாட்ஸ்அப்பில் தெரிவிக்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
-    startOverBtn: "மீண்டும் தொடங்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
+    call1930Btn: "1930-க்கு அழைக்கவும் (தேசிய சைபர் உதவி)", // NEEDS NATIVE-SPEAKER REVIEW
+    tellFamilyBtn: "குடும்பத்திற்குத் தெரிவிக்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
+    startOverBtn: "மீண்டும் தொடங்கு", // NEEDS NATIVE-SPEAKER REVIEW
+
+    familyPanelTitle: "உங்கள் நம்பகமான நபரைத் தொடர்பு கொள்ளவும்", // NEEDS NATIVE-SPEAKER REVIEW
+    familyPanelSub: "நிலைமையைச் சரிபார்க்க உங்கள் குடும்பத்தினர் உதவ முடியும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    familyNoContact:
+      "இன்னும் நம்பகமான தொடர்பு சேமிக்கப்படவில்லை. கீழே சேர்க்கவும் அல்லது செய்தியை நகலெடுக்கவும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    familyContactLabel: "சேமித்த தொடர்பு:", // NEEDS NATIVE-SPEAKER REVIEW
+    familyInvalidPhone:
+      "சேமித்த எண் முழுமையற்றதாகத் தெரிகிறது. கீழே மாற்றவும் அல்லது வாட்ஸ்அப்பில் தேர்ந்தெடுக்கவும்.", // NEEDS NATIVE-SPEAKER REVIEW
     whatsappTemplate:
-      "சந்தேகமான போன் அழைப்பை 'ஒரு நிமிடம்' செயலியில் சரிபார்த்தேன். முடிவு: {level}. இதைப் பார்த்தவுடன் எனக்கு அழைக்கவும்.", // NEEDS NATIVE-SPEAKER REVIEW
-    exampleTranscript:
-      "போலீஸ்ல இருந்து பேசுறோம், ஆதார் மேல கேஸ் இருக்கு.",
-    exampleBadge: "உதாரண முறை (மாதிரி மோசடி அழைப்பு)"
+      "எனக்கு ஒரு சந்தேகமான அழைப்பு வந்தது, உங்கள் உதவி தேவை. ஒரு நிமிடம் சில எச்சரிக்கை அறிகுறிகளை ({level}) கண்டறிந்துள்ளது. தயவுசெய்து எனக்கு அழைக்கவும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    openWhatsAppBtn: "வாட்ஸ்அப் திறக்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
+    copyMessageBtn: "செய்தியை நகலெடுக்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
+    copiedMessageBtn: "நகலெடுக்கப்பட்டது!", // NEEDS NATIVE-SPEAKER REVIEW
+    closeFamilyBtn: "முடிவுக்குத் திரும்பவும்", // NEEDS NATIVE-SPEAKER REVIEW
+
+    stepsHeading: "மூன்று எளிய படிகள். நம்பிக்கையான முடிவு.", // NEEDS NATIVE-SPEAKER REVIEW
+    steps: [
+      { num: "01 — சொல்லுங்கள்", title: "இயல்பாகப் பேசுங்கள்", body: "தமிழ், ஹிந்தி அல்லது ஆங்கிலத்தில் அழைப்பாளர் சொன்னதைச் சொல்லுங்கள்." },
+      { num: "02 — கேட்கிறோம்", title: "அறிகுறி சரிபார்ப்பு", body: "பொதுவான மோசடி அறிகுறிகளைச் சரிபார்த்து அதிகபட்சம் 3 கேள்விகள் கேட்கிறது." },
+      { num: "03 — செய்ய வேண்டியது", title: "தெளிவான வழி", body: "விளக்கத்தைக் கேட்டு 1930 அல்லது குடும்பத்தினரைத் தொடர்பு கொள்ளுங்கள்." }
+    ],
+    signsHeading: "நாங்கள் எந்த எச்சரிக்கை அறிகுறிகளைப் பார்க்கிறோம்?", // NEEDS NATIVE-SPEAKER REVIEW
+    signsCards: [
+      { title: "அதிகாரியாக நடித்தல்", body: "போலீஸ், சிபிஐ, அமலாக்கத்துறை, நீதிமன்றம் அல்லது வங்கி எனக் கூறுதல்." },
+      { title: "மிரட்டல் மற்றும் அச்சுறுத்தல்", body: "டிஜிட்டல் கைது, வாரண்ட், வழக்கு அல்லது கணக்கு முடக்கம் எனப் பயமுறுத்துதல்." },
+      { title: "பணம் மற்றும் OTP கோரிக்கை", body: "UPI, OTP, PIN, CVV அல்லது AnyDesk போன்ற செயலிகளைக் கேட்டல்." },
+      { title: "ரகசியம் மற்றும் தனிமைப்படுத்தல்", body: "வீடியோ காலில் இருக்கவும், போனை வைக்காதே மற்றும் குடும்பத்திடம் சொல்லாதே எனல்." },
+      { title: "செயற்கை அவசரம்", body: "இப்போதே, இன்றே அல்லது ஒரு மணி நேரத்தில் செய்ய வேண்டும் என அழுத்தம்." }
+    ],
+
+    trustedHeading: "நீங்கள் தனியாக முடிவெடுக்க வேண்டியதில்லை.", // NEEDS NATIVE-SPEAKER REVIEW
+    trustedSubcopy:
+      "ஒரு நம்பகமான குடும்ப உறுப்பினரைச் சேமித்து வையுங்கள்; சந்தேகமான அழைப்பில் ஒரே தட்டில் உதவி கேட்கலாம். இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்படும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    contactNameLabel: "நம்பகமான நபரின் பெயர்",
+    contactNamePlaceholder: "எ.கா. பிரியா",
+    contactPhoneLabel: "மொபைல் எண் (நாட்டு குறியீட்டுடன்)",
+    contactPhonePlaceholder: "எ.கா. +91 9876543210",
+    saveContactBtn: "தொடர்பைச் சேமி",
+    savedContactToast: "நம்பகமான தொடர்பு இந்தச் சாதனத்தில் சேமிக்கப்பட்டது.",
+    editContactBtn: "தொடர்பைத் திருத்து",
+
+    footerTagline: "எந்த முடிவும் எடுக்கும் முன் ஒரு நிமிடம் நில்லுங்கள்.", // NEEDS NATIVE-SPEAKER REVIEW
+    disclaimerText:
+      "ஒரு நிமிடம் சாத்தியமான எச்சரிக்கை அறிகுறிகளை மட்டுமே காட்டுகிறது. இது உறுதியான மோசடி கண்டுபிடிப்பான் அல்ல. அறிகுறிகள் இல்லை என்பதால் அழைப்பு பாதுகாப்பானது என்று அர்த்தமல்ல.", // NEEDS NATIVE-SPEAKER REVIEW
+    privacyFootnote:
+      "மொழித் தேர்வும் விருப்பத் தொடர்பும் மட்டுமே இந்த பிரவுசரில் இருக்கும். மீண்டும் தொடங்கும்போது அல்லது முடிவுக்கு 2 நிமிடங்களுக்குப் பிறகு உரை அழிக்கப்படும். பிரவுசர் குரல் அறிதல் ஆன்லைன் சேவையைப் பயன்படுத்தலாம்; ஒலிப்பதிவுகள் சேமிக்கப்படாது.", // NEEDS NATIVE-SPEAKER REVIEW
+    desktopCallNote:
+      "கணினியில் 1930 திறக்க அழைப்புச் செயலி தேவை; மொபைலில் டயலர் திறக்கும்.",
+
+    exampleTranscript: "போலீஸ்ல இருந்து பேசுறோம், ஆதார் மேல கேஸ் இருக்கு.",
+    harmlessExampleTranscript: "வங்கியில் இருந்து ஸ்டேட்மென்ட் தயார் என்ற தகவல் வந்தது.",
+    exampleBadge: "உதாரண டெமோ (மைக் தேவையில்லை)"
   }
 };
 
-/**
- * Return the string bundle for a supported BCP-47 tag, defaulting to en-IN.
- */
 export function getStrings(lang) {
   return STRINGS[lang] || STRINGS["en-IN"];
 }
