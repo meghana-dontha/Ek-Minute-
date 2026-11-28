@@ -518,3 +518,13 @@ h1 {
     animation: none;
   }
 }
+
+.debug-bar {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-family: monospace;
+  font-size: 16px;
+}

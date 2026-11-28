@@ -1,5 +1,6 @@
 import { getStrings, SUPPORTED_LANGUAGES } from "./strings.js";
-import { createFlowController } from "./flow.js";
+import { createScorer } from "./rules.js";
+import { createFlowController, STATES } from "./flow.js";
 
 /**
  * Storage keys. Only language and optional family contact are persisted.
@@ -28,28 +29,29 @@ const noticeBox = document.getElementById("notice-box");
 const transcriptText = document.getElementById("transcript-text");
 const questionCard = document.getElementById("question-card");
 const questionText = document.getElementById("question-text");
-const retryActions = document.getElementById("retry-actions");
-const retryMicBtn = document.getElementById("retry-mic-btn");
-const tapModeBtn = document.getElementById("tap-mode-btn");
 const yesBtn = document.getElementById("btn-yes");
 const noBtn = document.getElementById("btn-no");
 const exampleBanner = document.getElementById("example-banner");
+const debugBar = document.getElementById("debug-bar");
+
+const isDebugMode =
+  new URLSearchParams(window.location.search).get("debug") === "1";
 
 const appState = {
   lang: loadSavedLanguage(),
   contact: loadSavedContact()
 };
 
-let buttonHandlers = {
-  onYes: null,
-  onNo: null,
-  onRetryMic: null,
-  onSwitchTapOnly: null
-};
+let activeScorer = null;
+let keywordsLoadFailed = false;
 
 function loadSavedLanguage() {
-  const saved = localStorage.getItem(STORAGE_LANG_KEY);
-  return SUPPORTED_LANGUAGES.includes(saved) ? saved : null;
+  try {
+    const saved = localStorage.getItem(STORAGE_LANG_KEY);
+    return SUPPORTED_LANGUAGES.includes(saved) ? saved : null;
+  } catch {
+    return null;
+  }
 }
 
 function loadSavedContact() {
@@ -58,8 +60,8 @@ function loadSavedContact() {
     if (!raw) return { name: "", phone: "" };
     const parsed = JSON.parse(raw);
     return {
-      name: typeof parsed.name === "string" ? parsed.name : "",
-      phone: typeof parsed.phone === "string" ? parsed.phone : ""
+      name: typeof parsed?.name === "string" ? parsed.name : "",
+      phone: typeof parsed?.phone === "string" ? parsed.phone : ""
     };
   } catch {
     return { name: "", phone: "" };
@@ -67,10 +69,14 @@ function loadSavedContact() {
 }
 
 function saveSettings(lang, contact) {
-  localStorage.setItem(STORAGE_LANG_KEY, lang);
-  localStorage.setItem(STORAGE_CONTACT_KEY, JSON.stringify(contact));
   appState.lang = lang;
   appState.contact = contact;
+  try {
+    localStorage.setItem(STORAGE_LANG_KEY, lang);
+    localStorage.setItem(STORAGE_CONTACT_KEY, JSON.stringify(contact));
+  } catch {
+    // Storage unavailable (e.g. private browsing restrictions); keep in memory.
+  }
 }
 
 /**
@@ -129,8 +135,6 @@ export function applyLanguageStrings() {
   document.getElementById("transcript-heading").textContent = s.transcriptHeading;
   yesBtn.textContent = s.yesBtn;
   noBtn.textContent = s.noBtn;
-  retryMicBtn.textContent = s.retryMicBtn;
-  tapModeBtn.textContent = s.switchToTapBtn;
   document.getElementById("conv-cancel-btn").textContent = s.cancelBtn;
   exampleBanner.textContent = s.exampleBadge;
 
@@ -140,12 +144,8 @@ export function applyLanguageStrings() {
   document.getElementById("start-over-btn").textContent = s.startOverBtn;
 }
 
-/**
- * Format a WhatsApp wa.me link with a prefilled message in the active language.
- */
 function buildWhatsAppHref(level, strings) {
   const cleanDigits = (appState.contact.phone || "").replace(/\D/g, "");
-  // Prepend India country code when a standard 10-digit mobile number is given.
   const waNumber = cleanDigits.length === 10 ? `91${cleanDigits}` : cleanDigits;
   const text = encodeURIComponent(
     strings.whatsappTemplate.replace("{level}", level.toUpperCase())
@@ -153,9 +153,6 @@ function buildWhatsAppHref(level, strings) {
   return waNumber ? `https://wa.me/${waNumber}?text=${text}` : `https://wa.me/?text=${text}`;
 }
 
-/**
- * Render the Verdict screen for "red", "amber", or "green".
- */
 export function renderVerdict(level) {
   const lang = appState.lang || "hi-IN";
   const s = getStrings(lang);
@@ -174,52 +171,84 @@ export function renderVerdict(level) {
   showScreen("verdict");
 }
 
+const scorerReady = fetch("./data/keywords.json")
+  .then((res) => {
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  })
+  .then((keywords) => {
+    activeScorer = createScorer(keywords);
+  })
+  .catch(() => {
+    keywordsLoadFailed = true;
+    activeScorer = createScorer({});
+  });
+
 const flow = createFlowController({
   getLang: () => appState.lang || "hi-IN",
-  onScreenChange: (name) => showScreen(name),
-  onStatus: (text, listening) => {
-    convStatus.textContent = text;
-    pulseRing.classList.toggle("active", Boolean(listening));
+  scoreText: (text) => (activeScorer ? activeScorer.score(text) : { points: 0, categories: [], matched: {}, level: "green" }),
+  onDebug: (state, reason) => {
+    if (!isDebugMode) return;
+    debugBar.classList.remove("hidden");
+    debugBar.textContent = `state=${state} | reason=${reason}`;
   },
-  onTranscript: (text) => {
+  onRender: (state, data) => {
     const s = getStrings(appState.lang || "hi-IN");
-    transcriptText.textContent = text || s.transcriptEmpty;
-  },
-  onNotice: (text) => {
-    if (text) {
-      noticeBox.textContent = text;
+
+    if (data.clearTranscriptOnly) {
+      transcriptText.textContent = s.transcriptEmpty;
+      return;
+    }
+
+    if (state === STATES.HOME) {
+      transcriptText.textContent = s.transcriptEmpty;
+      showScreen("home");
+      return;
+    }
+
+    if (state === STATES.VERDICT) {
+      renderVerdict(data.level || "amber");
+      return;
+    }
+
+    // Conversation states: PROMPTING, LISTENING, CONFIRMING, ASKING, TAP_ONLY
+    exampleBanner.classList.toggle("hidden", !data.isExample);
+    pulseRing.classList.toggle("active", Boolean(data.listening));
+    convStatus.textContent = data.statusText || "";
+    transcriptText.textContent = data.transcript || s.transcriptEmpty;
+
+    if (data.notice) {
+      noticeBox.textContent = data.notice;
       noticeBox.classList.remove("hidden");
     } else {
       noticeBox.textContent = "";
       noticeBox.classList.add("hidden");
     }
-  },
-  onQuestion: (text) => {
-    if (text) {
-      questionText.textContent = text;
+
+    if (data.showButtons && data.questionText) {
+      questionText.textContent = data.questionText;
       questionCard.classList.remove("hidden");
     } else {
       questionText.textContent = "";
       questionCard.classList.add("hidden");
     }
-  },
-  onRetryControls: (visible) => {
-    retryActions.classList.toggle("hidden", !visible);
-  },
-  onExampleBanner: (visible) => {
-    exampleBanner.classList.toggle("hidden", !visible);
-  },
-  onExampleButtonHighlight: (choice) => {
-    yesBtn.classList.toggle("btn-simulated-pick", choice === "yes");
-    noBtn.classList.toggle("btn-simulated-pick", choice === "no");
-  },
-  onVerdict: (level) => renderVerdict(level),
-  bindButtons: (handlers) => {
-    buttonHandlers = handlers;
+
+    yesBtn.classList.toggle("btn-simulated-pick", data.highlightChoice === "yes");
+    noBtn.classList.toggle("btn-simulated-pick", data.highlightChoice === "no");
+
+    showScreen("conversation");
   }
 });
 
+function handleUnexpectedFailure() {
+  const s = getStrings(appState.lang || "hi-IN");
+  flow.enterTapOnlyWithNotice(s.tapOnlyNotice);
+}
+
 function init() {
+  window.addEventListener("error", handleUnexpectedFailure);
+  window.addEventListener("unhandledrejection", handleUnexpectedFailure);
+
   let pendingLang = appState.lang || "hi-IN";
   contactNameInput.value = appState.contact.name;
   contactPhoneInput.value = appState.contact.phone;
@@ -243,6 +272,7 @@ function init() {
   });
 
   langSelect.addEventListener("change", () => {
+    flow.cancel();
     saveSettings(langSelect.value, appState.contact);
     pendingLang = langSelect.value;
     applyLanguageStrings();
@@ -257,27 +287,35 @@ function init() {
     showScreen("setup");
   });
 
-  document.getElementById("mic-start-btn").addEventListener("click", () => {
+  document.getElementById("mic-start-btn").addEventListener("click", async () => {
+    await scorerReady;
+    const s = getStrings(appState.lang || "hi-IN");
+    if (keywordsLoadFailed) {
+      flow.startVoiceFlow({ forceTapOnly: true, notice: s.tapOnlyNotice });
+      return;
+    }
     flow.startVoiceFlow();
   });
 
-  document.getElementById("try-example-btn").addEventListener("click", () => {
+  document.getElementById("try-example-btn").addEventListener("click", async () => {
+    await scorerReady;
+    const s = getStrings(appState.lang || "hi-IN");
+    if (keywordsLoadFailed) {
+      flow.startVoiceFlow({ forceTapOnly: true, notice: s.tapOnlyNotice });
+      return;
+    }
     flow.startExampleFlow();
   });
 
-  yesBtn.addEventListener("click", () => buttonHandlers.onYes?.());
-  noBtn.addEventListener("click", () => buttonHandlers.onNo?.());
-  retryMicBtn.addEventListener("click", () => buttonHandlers.onRetryMic?.());
-  tapModeBtn.addEventListener("click", () => buttonHandlers.onSwitchTapOnly?.());
+  yesBtn.addEventListener("click", () => flow.submitTap("yes"));
+  noBtn.addEventListener("click", () => flow.submitTap("no"));
 
   document.getElementById("conv-cancel-btn").addEventListener("click", () => {
     flow.cancel();
-    showScreen("home");
   });
 
   document.getElementById("start-over-btn").addEventListener("click", () => {
     flow.cancel();
-    showScreen("home");
   });
 
   applyLanguageStrings();

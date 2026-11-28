@@ -1,24 +1,33 @@
-import { score, computeVerdict, normalize } from "./rules.js";
+import { levelFor, normalize } from "./rules.js";
 import { getStrings } from "./strings.js";
-import {
-  speak,
-  transcribe,
-  stopSpeaking,
-  getSpeechCapabilities
-} from "./speech.js";
+import { isSupported, hasVoice, speak, transcribe, abortAll } from "./speech.js";
 
 /**
- * Tunable timing and confidence thresholds (easy to adjust after field tests).
+ * Tunable timing and confidence constants.
  */
-export const SILENCE_STOP_MS = 4000;
-export const MAX_LISTEN_MS = 45000;
-export const INITIAL_NO_SPEECH_MS = 5000;
-export const QUESTION_LISTEN_MS = 10000;
-export const MIN_CONFIDENCE = 0.6;
+export const SILENCE_MS = 4000;
+export const MAX_MS = 45000;
+export const NO_SPEECH_MS = 5000;
+export const ASK_SILENCE_MS = 2500;
+export const ASK_MAX_MS = 8000;
+export const CONFIDENCE_MIN = 0.6;
 export const MIN_WORDS_FOR_SKIP_READBACK = 3;
-export const MAX_FAILED_ATTEMPTS = 2;
-export const TRANSCRIPT_TTL_MS = 120000; // Auto-clear transcript after 2 minutes
+export const MAX_FAILURES = 2;
+export const TRANSCRIPT_TTL_MS = 120000; // Auto-clear transcript 2 minutes after verdict
 export const SPEECH_RATE = 0.85;
+
+/**
+ * Valid state machine states.
+ */
+export const STATES = {
+  HOME: "HOME",
+  PROMPTING: "PROMPTING",
+  LISTENING: "LISTENING",
+  CONFIRMING: "CONFIRMING",
+  ASKING: "ASKING",
+  VERDICT: "VERDICT",
+  TAP_ONLY: "TAP_ONLY"
+};
 
 /**
  * Ordered follow-up questions mapped to rules engine categories.
@@ -30,6 +39,7 @@ const YES_TOKENS = new Set([
   "yeah",
   "yep",
   "haan",
+  "haa",
   "han",
   "ha",
   "ji",
@@ -70,11 +80,11 @@ const NO_TOKENS = new Set([
 
 /**
  * Parse a spoken Yes/No answer in Hindi, Tamil, or English.
- * Returns "yes", "no", or null if unclear.
+ * Returns "yes", "no", or "unknown".
  */
 export function parseYesNo(text) {
   const clean = normalize(text);
-  if (!clean) return null;
+  if (!clean) return "unknown";
 
   const tokens = clean.split(" ");
   let hasYes = false;
@@ -87,7 +97,7 @@ export function parseYesNo(text) {
 
   if (hasYes && !hasNo) return "yes";
   if (hasNo && !hasYes) return "no";
-  return null;
+  return "unknown";
 }
 
 /**
@@ -101,11 +111,11 @@ export function countWords(text) {
 }
 
 /**
- * Decide whether the captured transcript needs a spoken/tap confirmation read-back.
+ * Decide whether the captured transcript needs a confirmation read-back.
  */
 export function needsConfirmation(transcript, confidence) {
   const words = countWords(transcript);
-  return words < MIN_WORDS_FOR_SKIP_READBACK || confidence < MIN_CONFIDENCE;
+  return words < MIN_WORDS_FOR_SKIP_READBACK || confidence < CONFIDENCE_MIN;
 }
 
 /**
@@ -115,22 +125,8 @@ export function getRemainingQuestionKeys(matchedCategories = []) {
   return QUESTION_ORDER.filter((key) => !matchedCategories.includes(key));
 }
 
-function delay(ms, signal) {
-  return new Promise((resolve) => {
-    if (signal?.aborted) {
-      resolve();
-      return;
-    }
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    const onAbort = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -138,491 +134,602 @@ function delay(ms, signal) {
  *
  * @param {{
  *   getLang: () => string,
- *   onScreenChange: (screen: string) => void,
- *   onStatus: (text: string, listening: boolean) => void,
- *   onTranscript: (text: string) => void,
- *   onNotice: (text: string | null) => void,
- *   onQuestion: (text: string | null) => void,
- *   onRetryControls: (visible: boolean) => void,
- *   onExampleBanner: (visible: boolean) => void,
- *   onExampleButtonHighlight: (choice: "yes" | "no" | null) => void,
- *   onVerdict: (level: "red" | "amber" | "green") => void,
- *   bindButtons: (handlers: {
- *     onYes: (() => void) | null,
- *     onNo: (() => void) | null,
- *     onRetryMic: (() => void) | null,
- *     onSwitchTapOnly: (() => void) | null
- *   }) => void
+ *   scoreText: (text: string) => { points: number, categories: string[], matched?: object, level: "red" | "amber" | "green" },
+ *   onRender: (state: string, data: Record<string, unknown>) => void,
+ *   onDebug?: (state: string, reason: string) => void
  * }} ui
  */
 export function createFlowController(ui) {
-  let abortController = null;
-  let clearTranscriptTimer = null;
+  let state = STATES.HOME;
+  let lastReason = "init";
+  let sessionId = 0;
+  let transcriptClearTimer = null;
   let activeTranscript = "";
-  let failedAttempts = 0;
-  let tapOnlyMode = false;
-  let voiceOutputEnabled = true;
+  let pendingResolver = null;
 
-  function clearTranscriptMemory() {
-    activeTranscript = "";
-    if (clearTranscriptTimer) {
-      clearTimeout(clearTranscriptTimer);
-      clearTranscriptTimer = null;
-    }
-    ui.onTranscript("");
+  function isCurrent(id) {
+    return id === sessionId;
   }
 
-  function scheduleTranscriptExpiry() {
-    if (clearTranscriptTimer) clearTimeout(clearTranscriptTimer);
-    clearTranscriptTimer = setTimeout(() => {
-      clearTranscriptMemory();
+  function clearTranscriptTimer() {
+    if (transcriptClearTimer) {
+      clearTimeout(transcriptClearTimer);
+      transcriptClearTimer = null;
+    }
+  }
+
+  function clearTranscriptMemory() {
+    clearTranscriptTimer();
+    activeTranscript = "";
+  }
+
+  function scheduleTranscriptClear() {
+    clearTranscriptTimer();
+    transcriptClearTimer = setTimeout(() => {
+      activeTranscript = "";
+      ui.onRender(state, {
+        transcript: "",
+        clearTranscriptOnly: true
+      });
     }, TRANSCRIPT_TTL_MS);
   }
 
-  function cancel() {
-    if (abortController) {
-      abortController.abort();
-      abortController = null;
+  function resolvePending(value) {
+    if (pendingResolver) {
+      const fn = pendingResolver;
+      pendingResolver = null;
+      fn(value);
     }
-    stopSpeaking();
-    ui.bindButtons({
-      onYes: null,
-      onNo: null,
-      onRetryMic: null,
-      onSwitchTapOnly: null
-    });
-    ui.onStatus("", false);
-    ui.onQuestion(null);
-    ui.onRetryControls(false);
-    ui.onExampleButtonHighlight(null);
-    clearTranscriptMemory();
-  }
-
-  async function sayIfEnabled(text, lang, signal) {
-    if (!voiceOutputEnabled || signal.aborted) return;
-    await speak(text, { lang, rate: SPEECH_RATE, signal });
   }
 
   /**
-   * Wait for either a tap on Yes/No OR a spoken haan/nahi/aama/illai/yes/no.
+   * Single state transition function that updates state and renders the active screen.
    */
-  function askYesNo(promptText, lang, signal, { allowVoice = true } = {}) {
-    return new Promise((resolve) => {
-      if (signal.aborted) {
-        resolve(null);
-        return;
-      }
-
-      const localAbort = new AbortController();
-      let settled = false;
-
-      const onParentAbort = () => finish(null);
-      signal.addEventListener("abort", onParentAbort, { once: true });
-
-      const finish = (answer) => {
-        if (settled) return;
-        settled = true;
-        signal.removeEventListener("abort", onParentAbort);
-        localAbort.abort();
-        stopSpeaking();
-        ui.bindButtons({
-          onYes: null,
-          onNo: null,
-          onRetryMic: null,
-          onSwitchTapOnly: null
-        });
-        ui.onStatus(getStrings(lang).thinkingStatus, false);
-        resolve(answer);
-      };
-
-      ui.onQuestion(promptText);
-      ui.onRetryControls(false);
-      ui.bindButtons({
-        onYes: () => finish("yes"),
-        onNo: () => finish("no"),
-        onRetryMic: null,
-        onSwitchTapOnly: null
-      });
-
-      (async () => {
-        await sayIfEnabled(promptText, lang, localAbort.signal);
-        if (settled || localAbort.signal.aborted) return;
-
-        if (!allowVoice || tapOnlyMode) {
-          ui.onStatus(getStrings(lang).tapOnlyStatus, false);
-          return;
-        }
-
-        ui.onStatus(getStrings(lang).listeningStatus, true);
-        const res = await transcribe({
-          lang,
-          silenceMs: 2500,
-          maxMs: QUESTION_LISTEN_MS,
-          initialNoSpeechMs: 6000,
-          signal: localAbort.signal
-        });
-
-        if (settled || localAbort.signal.aborted) return;
-
-        if (
-          !res.ok &&
-          (res.reason === "mic-blocked" ||
-            res.reason === "unsupported" ||
-            res.reason === "offline" ||
-            res.reason === "network")
-        ) {
-          switchToTapOnlyNotice(lang);
-          return;
-        }
-
-        const parsed = parseYesNo(res.transcript);
-        if (parsed) {
-          finish(parsed);
-          return;
-        }
-
-        // Voice answer wasn't clear; leave big Yes/No buttons visible for tapping.
-        ui.onStatus(getStrings(lang).tapOnlyStatus, false);
-      })();
+  function go(nextState, data = {}) {
+    state = nextState;
+    if (data.reason) {
+      lastReason = data.reason;
+    }
+    ui.onDebug?.(state, lastReason);
+    ui.onRender(state, {
+      transcript: activeTranscript,
+      ...data
     });
   }
 
-  function switchToTapOnlyNotice(lang, customNotice) {
-    const s = getStrings(lang);
-    tapOnlyMode = true;
-    ui.onNotice(customNotice || s.tapOnlyNotice);
-    ui.onStatus(s.tapOnlyStatus, false);
+  function cancel({ toHome = true } = {}) {
+    sessionId += 1;
+    resolvePending(null);
+    abortAll();
+    clearTranscriptMemory();
+    lastReason = "cancelled";
+    if (toHome) {
+      go(STATES.HOME, { reason: "cancelled" });
+    }
   }
 
-  async function runTapOnlyQuestions(initialCategories, lang, signal) {
+  function submitTap(choice) {
+    resolvePending(choice);
+  }
+
+  function waitForTap(id) {
+    return new Promise((resolve) => {
+      if (!isCurrent(id)) {
+        resolve(null);
+        return;
+      }
+      pendingResolver = resolve;
+    });
+  }
+
+  /**
+   * Ask a Yes/No question (for CONFIRMING or ASKING).
+   * Tapping Yes/No resolves immediately; voice listens with silenceMs=2500, maxMs=8000.
+   * If unclear, asks once more, then stays buttons-only.
+   */
+  async function promptYesNo({
+    id,
+    lang,
+    questionText,
+    stateName,
+    allowVoice,
+    speakFn,
+    transcribeFn,
+    isExample = false,
+    exampleAnswer = "yes",
+    notice = null
+  }) {
+    const s = getStrings(lang);
+
+    go(stateName, {
+      questionText,
+      statusText: allowVoice ? s.openPrompt : s.tapOnlyStatus,
+      listening: false,
+      showButtons: true,
+      notice,
+      isExample
+    });
+
+    if (isExample) {
+      await speakFn(questionText, lang, SPEECH_RATE);
+      if (!isCurrent(id)) return null;
+      go(stateName, {
+        questionText,
+        statusText: s.thinkingStatus,
+        listening: false,
+        showButtons: true,
+        highlightChoice: exampleAnswer,
+        notice,
+        isExample
+      });
+      await delay(900);
+      if (!isCurrent(id)) return null;
+      return exampleAnswer;
+    }
+
+    // Race tap input against speak -> transcribe (up to 2 voice attempts, then buttons only)
+    let resolved = false;
+    const tapPromise = waitForTap(id);
+
+    const voicePromise = (async () => {
+      await speakFn(questionText, lang, SPEECH_RATE);
+      if (resolved || !isCurrent(id) || !allowVoice) {
+        if (!resolved && isCurrent(id)) {
+          go(stateName, {
+            questionText,
+            statusText: s.tapOnlyStatus,
+            listening: false,
+            showButtons: true,
+            notice,
+            isExample
+          });
+        }
+        return null;
+      }
+
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (resolved || !isCurrent(id)) return null;
+
+        go(stateName, {
+          questionText,
+          statusText: s.listeningStatus,
+          listening: true,
+          showButtons: true,
+          notice,
+          isExample
+        });
+
+        const res = await transcribeFn({
+          lang,
+          silenceMs: ASK_SILENCE_MS,
+          maxMs: ASK_MAX_MS,
+          noSpeechMs: NO_SPEECH_MS
+        });
+
+        if (resolved || !isCurrent(id)) return null;
+        lastReason = res.reason;
+
+        if (
+          res.reason === "denied" ||
+          res.reason === "no-support" ||
+          res.reason === "network" ||
+          res.reason === "language"
+        ) {
+          go(stateName, {
+            questionText,
+            statusText: s.tapOnlyStatus,
+            listening: false,
+            showButtons: true,
+            notice: s.tapOnlyNotice,
+            isExample
+          });
+          return null;
+        }
+
+        const parsed = parseYesNo(res.text);
+        if (parsed === "yes" || parsed === "no") {
+          return parsed;
+        }
+
+        // First unclear voice reply: ask once more; second time: stay buttons-only.
+        if (attempt === 0) {
+          await speakFn(questionText, lang, SPEECH_RATE);
+          if (resolved || !isCurrent(id)) return null;
+        }
+      }
+
+      go(stateName, {
+        questionText,
+        statusText: s.tapOnlyStatus,
+        listening: false,
+        showButtons: true,
+        notice,
+        isExample
+      });
+      return null;
+    })();
+
+    const winner = await Promise.race([
+      tapPromise.then((v) => ({ kind: "tap", value: v })),
+      voicePromise.then((v) => (v ? { kind: "voice", value: v } : new Promise(() => {})))
+    ]);
+
+    resolved = true;
+    resolvePending(null);
+    abortAll();
+
+    if (!isCurrent(id)) return null;
+    return winner.value;
+  }
+
+  /**
+   * Run TAP_ONLY mode: 3 questions with big Yes/No buttons (spoken if voice exists).
+   */
+  async function runTapOnly({
+    id,
+    lang,
+    initialCategories = [],
+    notice = null,
+    speakFn = speak
+  }) {
     const s = getStrings(lang);
     const categories = [...initialCategories];
     const remaining = getRemainingQuestionKeys(categories);
 
     for (const key of remaining) {
-      if (signal.aborted) return;
-      const answer = await askYesNo(s.questions[key], lang, signal, {
-        allowVoice: false
+      if (!isCurrent(id)) return;
+      const questionText = s.questions[key];
+
+      const tapPromise = waitForTap(id);
+      go(STATES.TAP_ONLY, {
+        questionText,
+        statusText: s.tapOnlyStatus,
+        listening: false,
+        showButtons: true,
+        notice
       });
-      if (signal.aborted || answer === null) return;
+
+      // Still speak the question if a voice exists; tap resolves immediately.
+      speakFn(questionText, lang, SPEECH_RATE);
+      const answer = await tapPromise;
+      abortAll();
+
+      if (!isCurrent(id) || !answer) return;
 
       if (answer === "yes" && !categories.includes(key)) {
         categories.push(key);
       }
 
-      const current = computeVerdict(categories);
-      if (current.level === "red") {
-        await finishWithVerdict("red", lang, signal);
+      if (levelFor(categories) === "red") {
+        await finishVerdict({ id, lang, level: "red", speakFn });
         return;
       }
     }
 
-    const finalResult = computeVerdict(categories);
-    await finishWithVerdict(finalResult.level, lang, signal);
+    await finishVerdict({ id, lang, level: levelFor(categories), speakFn });
   }
 
-  async function finishWithVerdict(level, lang, signal) {
-    if (signal.aborted) return;
+  async function finishVerdict({ id, lang, level, speakFn = speak, isExample = false }) {
+    if (!isCurrent(id)) return;
     const s = getStrings(lang);
-    ui.onQuestion(null);
-    ui.onRetryControls(false);
-    ui.onStatus("", false);
-    ui.onVerdict(level);
+    go(STATES.VERDICT, { level, isExample, reason: `verdict:${level}` });
+    scheduleTranscriptClear();
 
-    const verdictText = s.verdicts[level]?.message || s.verdicts.amber.message;
-    await sayIfEnabled(verdictText, lang, signal);
+    const msg = s.verdicts[level]?.message || s.verdicts.amber.message;
+    await speakFn(msg, lang, SPEECH_RATE);
   }
 
   /**
-   * Handle the initial open-ended spoken description loop with up to 2 attempts.
+   * Core conversation pipeline used by both live voice and "Try an example" (injected transcribe).
    */
-  async function captureInitialDescription(lang, signal) {
+  async function runFlow({
+    id,
+    lang,
+    transcribeFn = transcribe,
+    speakFn = speak,
+    isExample = false,
+    forceTapOnly = false,
+    forceNotice = null
+  }) {
     const s = getStrings(lang);
 
-    while (!signal.aborted) {
-      ui.onQuestion(null);
-      ui.onRetryControls(false);
-      ui.onStatus(s.openPrompt, false);
-      await sayIfEnabled(s.openPrompt, lang, signal);
-      if (signal.aborted) return;
-
-      ui.onStatus(s.listeningStatus, true);
-      const res = await transcribe({
-        lang,
-        silenceMs: SILENCE_STOP_MS,
-        maxMs: MAX_LISTEN_MS,
-        initialNoSpeechMs: INITIAL_NO_SPEECH_MS,
-        onInterim: (interim) => {
-          activeTranscript = interim;
-          ui.onTranscript(interim);
-        },
-        signal
-      });
-      if (signal.aborted) return;
-
-      // Immediate fallback for blocked mic, unsupported browser, or offline
-      if (
-        !res.ok &&
-        (res.reason === "mic-blocked" ||
-          res.reason === "unsupported" ||
-          res.reason === "offline" ||
-          res.reason === "network")
-      ) {
-        const notice =
-          res.reason === "mic-blocked" || res.reason === "unsupported"
-            ? s.micBlockedNotice
-            : s.tapOnlyNotice;
-        switchToTapOnlyNotice(lang, notice);
-        await runTapOnlyQuestions([], lang, signal);
+    try {
+      if (forceTapOnly) {
+        await runTapOnly({
+          id,
+          lang,
+          notice: forceNotice || s.tapOnlyNotice,
+          speakFn
+        });
         return;
       }
 
-      // Nothing heard within 5s
-      if (!res.ok || !res.transcript) {
-        failedAttempts += 1;
-        if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
-          switchToTapOnlyNotice(lang, s.tapOnlyNotice);
-          await runTapOnlyQuestions([], lang, signal);
-          return;
-        }
+      let failures = 0;
+      let confirmedText = "";
 
-        ui.onStatus(s.silenceRetry, false);
-        ui.onNotice(s.silenceRetry);
-        await sayIfEnabled(s.silenceRetry, lang, signal);
-        if (signal.aborted) return;
-
-        const action = await waitForRetryOrTap(lang, signal);
-        if (action === "tap-only") {
-          switchToTapOnlyNotice(lang, s.tapOnlyNotice);
-          await runTapOnlyQuestions([], lang, signal);
-          return;
-        }
-        if (action !== "retry") return;
-        ui.onNotice(null);
-        continue;
-      }
-
-      // Transcript captured — store only temporarily in memory (auto-cleared at 2 min)
-      activeTranscript = res.transcript;
-      ui.onTranscript(activeTranscript);
-      scheduleTranscriptExpiry();
-
-      // Low confidence (< 0.6) or short (< 3 words): read back & confirm
-      if (needsConfirmation(activeTranscript, res.confidence)) {
-        const confirmPrompt = s.readbackPrompt.replace(
-          "{transcript}",
-          activeTranscript
-        );
-        const confirmed = await askYesNo(confirmPrompt, lang, signal, {
-          allowVoice: true
+      while (isCurrent(id)) {
+        // 1. PROMPTING
+        go(STATES.PROMPTING, {
+          statusText: s.openPrompt,
+          listening: false,
+          showButtons: false,
+          isExample
         });
-        if (signal.aborted || confirmed === null) return;
+        await speakFn(s.openPrompt, lang, SPEECH_RATE);
+        if (!isCurrent(id)) return;
 
-        if (confirmed === "no") {
-          failedAttempts += 1;
-          if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
-            switchToTapOnlyNotice(lang, s.tapOnlyNotice);
-            await runTapOnlyQuestions([], lang, signal);
+        // 2. LISTENING
+        go(STATES.LISTENING, {
+          statusText: s.listeningStatus,
+          listening: true,
+          showButtons: false,
+          isExample
+        });
+
+        const res = await transcribeFn({
+          lang,
+          silenceMs: SILENCE_MS,
+          maxMs: MAX_MS,
+          noSpeechMs: NO_SPEECH_MS,
+          onInterim: (interim) => {
+            if (!isCurrent(id)) return;
+            activeTranscript = interim;
+            go(STATES.LISTENING, {
+              statusText: s.listeningStatus,
+              listening: true,
+              showButtons: false,
+              isExample
+            });
+          }
+        });
+
+        if (!isCurrent(id)) return;
+        lastReason = res.reason;
+
+        // Hard capability/network/permission failures go straight to TAP_ONLY
+        if (
+          res.reason === "denied" ||
+          res.reason === "no-support" ||
+          res.reason === "network" ||
+          res.reason === "language"
+        ) {
+          const notice =
+            res.reason === "denied" || res.reason === "no-support"
+              ? s.micBlockedNotice
+              : s.tapOnlyNotice;
+          await runTapOnly({ id, lang, notice, speakFn });
+          return;
+        }
+
+        // Silence or error -> retry up to MAX_FAILURES, then TAP_ONLY
+        if (res.reason !== "ok" || !res.text?.trim()) {
+          failures += 1;
+          if (failures >= MAX_FAILURES) {
+            await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn });
             return;
           }
 
-          ui.onStatus(s.silenceRetry, false);
-          ui.onNotice(s.silenceRetry);
-          await sayIfEnabled(s.silenceRetry, lang, signal);
-          if (signal.aborted) return;
-
-          const action = await waitForRetryOrTap(lang, signal);
-          if (action === "tap-only") {
-            switchToTapOnlyNotice(lang, s.tapOnlyNotice);
-            await runTapOnlyQuestions([], lang, signal);
-            return;
-          }
-          if (action !== "retry") return;
-          ui.onNotice(null);
+          go(STATES.PROMPTING, {
+            statusText: s.silenceRetry,
+            notice: s.silenceRetry,
+            listening: false,
+            showButtons: false,
+            isExample
+          });
+          await speakFn(s.silenceRetry, lang, SPEECH_RATE);
+          if (!isCurrent(id)) return;
           continue;
         }
+
+        activeTranscript = res.text.trim();
+
+        // 3. CONFIRMING if low confidence or fewer than 3 words
+        if (needsConfirmation(activeTranscript, res.confidence)) {
+          const confirmPrompt = s.readbackPrompt.replace(
+            "{transcript}",
+            activeTranscript
+          );
+          const confirmed = await promptYesNo({
+            id,
+            lang,
+            questionText: confirmPrompt,
+            stateName: STATES.CONFIRMING,
+            allowVoice: !isExample,
+            speakFn,
+            transcribeFn,
+            isExample
+          });
+
+          if (!isCurrent(id) || !confirmed) return;
+
+          if (confirmed === "no") {
+            failures += 1;
+            if (failures >= MAX_FAILURES) {
+              await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn });
+              return;
+            }
+            go(STATES.PROMPTING, {
+              statusText: s.silenceRetry,
+              notice: s.silenceRetry,
+              listening: false,
+              showButtons: false,
+              isExample
+            });
+            await speakFn(s.silenceRetry, lang, SPEECH_RATE);
+            if (!isCurrent(id)) return;
+            continue;
+          }
+        }
+
+        confirmedText = activeTranscript;
+        break;
       }
 
-      // Score confirmed transcript
-      const initialScore = score(activeTranscript);
+      if (!isCurrent(id)) return;
+
+      // Score transcript; red jumps straight to VERDICT
+      const initialScore = ui.scoreText(confirmedText);
       if (initialScore.level === "red") {
-        await finishWithVerdict("red", lang, signal);
+        await finishVerdict({
+          id,
+          lang,
+          level: "red",
+          speakFn,
+          isExample
+        });
         return;
       }
 
-      // Ask remaining follow-up questions aloud (skipping categories already detected)
+      // 4. ASKING remaining follow-up questions in order
       const categories = [...initialScore.categories];
       const remaining = getRemainingQuestionKeys(categories);
 
       for (const key of remaining) {
-        if (signal.aborted) return;
-        const answer = await askYesNo(s.questions[key], lang, signal, {
-          allowVoice: !tapOnlyMode
+        if (!isCurrent(id)) return;
+        const answer = await promptYesNo({
+          id,
+          lang,
+          questionText: s.questions[key],
+          stateName: STATES.ASKING,
+          allowVoice: !isExample,
+          speakFn,
+          transcribeFn,
+          isExample,
+          exampleAnswer: "yes"
         });
-        if (signal.aborted || answer === null) return;
+
+        if (!isCurrent(id) || !answer) return;
 
         if (answer === "yes" && !categories.includes(key)) {
           categories.push(key);
         }
 
-        const current = computeVerdict(categories);
-        if (current.level === "red") {
-          await finishWithVerdict("red", lang, signal);
+        if (levelFor(categories) === "red") {
+          await finishVerdict({
+            id,
+            lang,
+            level: "red",
+            speakFn,
+            isExample
+          });
           return;
         }
       }
 
-      const finalResult = computeVerdict(categories);
-      await finishWithVerdict(finalResult.level, lang, signal);
-      return;
+      await finishVerdict({
+        id,
+        lang,
+        level: levelFor(categories),
+        speakFn,
+        isExample
+      });
+    } catch (err) {
+      if (!isCurrent(id)) return;
+      lastReason = err?.message || "unexpected-error";
+      await runTapOnly({
+        id,
+        lang,
+        notice: s.tapOnlyNotice,
+        speakFn
+      });
     }
   }
 
-  function waitForRetryOrTap(lang, signal) {
-    return new Promise((resolve) => {
-      if (signal.aborted) {
-        resolve("abort");
-        return;
-      }
-      const finish = (choice) => {
-        signal.removeEventListener("abort", onAbort);
-        ui.onRetryControls(false);
-        ui.bindButtons({
-          onYes: null,
-          onNo: null,
-          onRetryMic: null,
-          onSwitchTapOnly: null
-        });
-        resolve(choice);
-      };
-      const onAbort = () => finish("abort");
-      signal.addEventListener("abort", onAbort, { once: true });
+  async function startVoiceFlow({ forceTapOnly = false, notice = null } = {}) {
+    cancel({ toHome: false });
+    const id = sessionId;
+    const lang = ui.getLang();
+    const s = getStrings(lang);
 
-      ui.onRetryControls(true);
-      ui.bindButtons({
-        onYes: null,
-        onNo: null,
-        onRetryMic: () => finish("retry"),
-        onSwitchTapOnly: () => finish("tap-only")
+    if (forceTapOnly) {
+      await runFlow({
+        id,
+        lang,
+        forceTapOnly: true,
+        forceNotice: notice || s.tapOnlyNotice
       });
+      return;
+    }
+
+    const recognitionSupported = isSupported();
+    const voiceAvailable = await hasVoice(lang);
+    const online =
+      typeof navigator === "undefined" ? true : navigator.onLine !== false;
+
+    if (!isCurrent(id)) return;
+
+    if (!recognitionSupported || !online || !voiceAvailable) {
+      const fallbackNotice = !recognitionSupported
+        ? s.micBlockedNotice
+        : !voiceAvailable
+          ? s.noVoiceNotice
+          : s.tapOnlyNotice;
+      await runFlow({
+        id,
+        lang,
+        forceTapOnly: true,
+        forceNotice: fallbackNotice
+      });
+      return;
+    }
+
+    await runFlow({ id, lang });
+  }
+
+  /**
+   * Runs the exact same flow pipeline with an injected fake transcribe()
+   * and canned speech pacing so reviewers without a mic see every screen end in Red.
+   */
+  async function startExampleFlow() {
+    cancel({ toHome: false });
+    const id = sessionId;
+    const lang = ui.getLang();
+    const s = getStrings(lang);
+
+    const fakeTranscribe = async ({ onInterim }) => {
+      const words = s.exampleTranscript.split(" ");
+      let built = "";
+      for (const word of words) {
+        if (!isCurrent(id)) return { text: "", confidence: 0, reason: "silence" };
+        built = built ? `${built} ${word}` : word;
+        onInterim?.(built);
+        await delay(140);
+      }
+      return { text: s.exampleTranscript, confidence: 0.95, reason: "ok" };
+    };
+
+    const voiceAvailable = await hasVoice(lang);
+    if (!isCurrent(id)) return;
+    const exampleSpeak = voiceAvailable ? speak : () => delay(250);
+
+    await runFlow({
+      id,
+      lang,
+      transcribeFn: fakeTranscribe,
+      speakFn: exampleSpeak,
+      isExample: true
     });
   }
 
-  /**
-   * Start a real voice-first scam check session.
-   */
-  async function startVoiceFlow() {
-    cancel();
-    abortController = new AbortController();
-    const { signal } = abortController;
+  async function enterTapOnlyWithNotice(message) {
+    cancel({ toHome: false });
+    const id = sessionId;
     const lang = ui.getLang();
-    const s = getStrings(lang);
-
-    failedAttempts = 0;
-    tapOnlyMode = false;
-    voiceOutputEnabled = true;
-
-    ui.onExampleBanner(false);
-    ui.onNotice(null);
-    ui.onTranscript(s.transcriptEmpty);
-    ui.onScreenChange("conversation");
-
-    const caps = await getSpeechCapabilities(lang);
-    if (signal.aborted) return;
-
-    // If TTS lacks a voice for the chosen language, disable voice output and use clear text + tap-only mode.
-    if (!caps.synthesisSupported || !caps.hasVoiceForLanguage) {
-      voiceOutputEnabled = false;
-      switchToTapOnlyNotice(lang, s.noVoiceNotice);
-      await runTapOnlyQuestions([], lang, signal);
-      return;
-    }
-
-    // If browser has no SpeechRecognition or is offline, go straight to tap-only mode.
-    if (!caps.recognitionSupported || !caps.online) {
-      const msg = !caps.recognitionSupported
-        ? s.micBlockedNotice
-        : s.tapOnlyNotice;
-      switchToTapOnlyNotice(lang, msg);
-      await runTapOnlyQuestions([], lang, signal);
-      return;
-    }
-
-    await captureInitialDescription(lang, signal);
-  }
-
-  /**
-   * Run the complete flow with a canned scam transcript and canned Yes answer
-   * so reviewers without a mic can experience every screen and rule check.
-   */
-  async function startExampleFlow() {
-    cancel();
-    abortController = new AbortController();
-    const { signal } = abortController;
-    const lang = ui.getLang();
-    const s = getStrings(lang);
-
-    failedAttempts = 0;
-    tapOnlyMode = false;
-    const caps = await getSpeechCapabilities(lang);
-    if (signal.aborted) return;
-    voiceOutputEnabled = caps.synthesisSupported && caps.hasVoiceForLanguage;
-
-    ui.onExampleBanner(true);
-    ui.onNotice(null);
-    ui.onTranscript(s.transcriptEmpty);
-    ui.onScreenChange("conversation");
-
-    // Step 1: Open prompt
-    ui.onStatus(s.openPrompt, true);
-    await sayIfEnabled(s.openPrompt, lang, signal);
-    if (signal.aborted) return;
-
-    // Step 2: Simulate spoken scam description appearing word-by-word
-    ui.onStatus(s.listeningStatus, true);
-    const words = s.exampleTranscript.split(" ");
-    let built = "";
-    for (const word of words) {
-      if (signal.aborted) return;
-      built = built ? `${built} ${word}` : word;
-      activeTranscript = built;
-      ui.onTranscript(built);
-      await delay(140, signal);
-    }
-    scheduleTranscriptExpiry();
-
-    ui.onStatus(s.thinkingStatus, false);
-    const initialScore = score(activeTranscript);
-    if (initialScore.level === "red") {
-      await finishWithVerdict("red", lang, signal);
-      return;
-    }
-
-    // Step 3: Ask the first missing follow-up question and demonstrate a canned "Yes"
-    const categories = [...initialScore.categories];
-    const remaining = getRemainingQuestionKeys(categories);
-
-    if (remaining.length > 0) {
-      const nextKey = remaining[0];
-      ui.onQuestion(s.questions[nextKey]);
-      await sayIfEnabled(s.questions[nextKey], lang, signal);
-      if (signal.aborted) return;
-
-      ui.onExampleButtonHighlight("yes");
-      await delay(900, signal);
-      if (signal.aborted) return;
-      ui.onExampleButtonHighlight(null);
-
-      categories.push(nextKey);
-    }
-
-    const finalResult = computeVerdict(categories);
-    await finishWithVerdict(finalResult.level, lang, signal);
+    await runFlow({
+      id,
+      lang,
+      forceTapOnly: true,
+      forceNotice: message
+    });
   }
 
   return {
     startVoiceFlow,
     startExampleFlow,
-    cancel
+    enterTapOnlyWithNotice,
+    submitTap,
+    cancel,
+    go,
+    getState: () => state
   };
 }

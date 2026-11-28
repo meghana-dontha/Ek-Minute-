@@ -1,431 +1,449 @@
 /**
  * Browser speech wrapper for Ek Minute.
- * All SpeechRecognition and speechSynthesis access stays behind `transcribe()`
- * and `speak()` so a cloud or local Indian-language speech API can swap in later.
- *
- * Safe to import in non-browser environments (functions guard on `window`/`navigator`).
+ * Isolates SpeechRecognition (webkitSpeechRecognition fallback) and speechSynthesis
+ * behind speak() and transcribe() so another speech API can replace them later.
  */
 
 const DEFAULT_RATE = 0.85;
-const VOICES_LOAD_TIMEOUT_MS = 800;
+const VOICES_TIMEOUT_MS = 1500;
+const DEFAULT_SILENCE_MS = 4000;
+const DEFAULT_MAX_MS = 45000;
+const DEFAULT_NO_SPEECH_MS = 5000;
+const RESTART_MIN_REMAINING_MS = 500;
+const SPEAK_SAFETY_MIN_MS = 4500;
+const SPEAK_SAFETY_MAX_MS = 18000;
+const SPEAK_MS_PER_CHAR = 140;
+
+// Module-level references prevent premature GC in Chrome and allow abortAll().
+let activeUtterance = null;
+let activeSpeakPromise = null;
+let resolveActiveSpeak = null;
+let activeTranscribeStop = null;
+let sessionGeneration = 0;
 
 function getRecognitionConstructor() {
   if (typeof window === "undefined") return null;
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 }
 
-export function isRecognitionSupported() {
-  return Boolean(getRecognitionConstructor());
-}
-
-export function isSynthesisSupported() {
-  if (typeof window === "undefined") return false;
+function hasSynthesisSupport() {
   return (
+    typeof window !== "undefined" &&
     "speechSynthesis" in window &&
     typeof window.SpeechSynthesisUtterance !== "undefined"
   );
 }
 
-export function isOnline() {
-  if (typeof navigator === "undefined") return true;
-  return navigator.onLine !== false;
+/**
+ * Return true if browser speech recognition is available.
+ *
+ * @returns {boolean}
+ */
+export function isSupported() {
+  return Boolean(getRecognitionConstructor());
 }
 
 /**
- * Wait briefly for browser TTS voices to load (Chrome populates them asynchronously).
+ * Wait for speechSynthesis voices (Chrome populates them asynchronously) and match
+ * exact locale (e.g. hi-IN) first, then language prefix (e.g. hi).
+ *
+ * @param {string} lang
+ * @returns {Promise<SpeechSynthesisVoice | null>}
  */
-function loadVoices() {
-  if (!isSynthesisSupported()) return Promise.resolve([]);
+function findVoiceForLang(lang) {
+  if (!hasSynthesisSupport()) return Promise.resolve(null);
 
   const synth = window.speechSynthesis;
-  const existing = synth.getVoices();
-  if (existing && existing.length > 0) {
-    return Promise.resolve(existing);
+  const pick = (voices) => {
+    if (!Array.isArray(voices) || voices.length === 0) return null;
+    const target = (lang || "en-IN").toLowerCase();
+    const prefix = target.split("-")[0];
+
+    const exact = voices.filter((v) => (v.lang || "").toLowerCase() === target);
+    if (exact.length > 0) {
+      return exact.find((v) => v.localService) || exact[0];
+    }
+
+    const byPrefix = voices.filter((v) => {
+      const vLang = (v.lang || "").toLowerCase();
+      return vLang === prefix || vLang.startsWith(`${prefix}-`);
+    });
+    return byPrefix.length > 0 ? byPrefix[0] : null;
+  };
+
+  const immediate = synth.getVoices();
+  if (immediate && immediate.length > 0) {
+    return Promise.resolve(pick(immediate));
   }
 
   return new Promise((resolve) => {
     let settled = false;
-    const finish = () => {
+    const done = () => {
       if (settled) return;
       settled = true;
+      clearTimeout(timer);
       synth.removeEventListener?.("voiceschanged", onVoicesChanged);
-      resolve(synth.getVoices() || []);
+      resolve(pick(synth.getVoices() || []));
     };
-    const onVoicesChanged = () => finish();
+    const onVoicesChanged = () => done();
+    const timer = setTimeout(done, VOICES_TIMEOUT_MS);
 
     synth.addEventListener?.("voiceschanged", onVoicesChanged);
-    setTimeout(finish, VOICES_LOAD_TIMEOUT_MS);
   });
 }
 
 /**
- * Find the best matching voice for a BCP-47 tag (e.g. "hi-IN", "ta-IN", "en-IN").
+ * Check whether a speechSynthesis voice is available for the given language tag.
+ *
+ * @param {string} lang
+ * @returns {Promise<boolean>}
  */
-export function pickVoice(voices, lang) {
-  if (!Array.isArray(voices) || voices.length === 0) return null;
-  const target = (lang || "en-IN").toLowerCase();
-  const prefix = target.split("-")[0];
-
-  // 1. Exact locale match (prefer Google or local service if available)
-  const exactMatches = voices.filter(
-    (v) => (v.lang || "").toLowerCase() === target
-  );
-  if (exactMatches.length > 0) {
-    return (
-      exactMatches.find((v) => v.localService) ||
-      exactMatches[0]
-    );
-  }
-
-  // 2. Language-family match (e.g. "hi" for "hi-IN", "ta" for "ta-IN")
-  const prefixMatches = voices.filter((v) =>
-    (v.lang || "").toLowerCase().startsWith(`${prefix}-`) ||
-    (v.lang || "").toLowerCase() === prefix
-  );
-  if (prefixMatches.length > 0) {
-    return prefixMatches[0];
-  }
-
-  return null;
+export async function hasVoice(lang) {
+  const voice = await findVoiceForLang(lang);
+  return Boolean(voice);
 }
 
 /**
- * Inspect whether voice recognition, synthesis, network, and a matching TTS voice
- * are currently available for the chosen language.
- */
-export async function getSpeechCapabilities(lang = "en-IN") {
-  const recognitionSupported = isRecognitionSupported();
-  const synthesisSupported = isSynthesisSupported();
-  const online = isOnline();
-  const voices = synthesisSupported ? await loadVoices() : [];
-  const voice = pickVoice(voices, lang);
-
-  return {
-    recognitionSupported,
-    synthesisSupported,
-    online,
-    hasVoiceForLanguage: Boolean(voice),
-    matchedVoiceName: voice ? voice.name : null
-  };
-}
-
-/**
- * Cancel any queued or active spoken output.
- */
-export function stopSpeaking() {
-  if (isSynthesisSupported()) {
-    window.speechSynthesis.cancel();
-  }
-}
-
-/**
- * Speak text aloud at an elder-friendly pace.
- * Always resolves (never rejects) so callers can continue cleanly if TTS fails.
+ * Speak text aloud at an elder-friendly rate. Resolves when speech finishes, or
+ * immediately if synthesis is unsupported or no matching voice exists. Never rejects.
  *
  * @param {string} text
- * @param {{ lang?: string, rate?: number, signal?: AbortSignal }} [options]
- * @returns {Promise<{ spoken: boolean, voiceMatched: boolean, reason: string }>}
+ * @param {string} [lang="en-IN"]
+ * @param {number} [rate=0.85]
+ * @returns {Promise<void>}
  */
-export async function speak(
-  text,
-  { lang = "en-IN", rate = DEFAULT_RATE, signal } = {}
-) {
-  if (!text || !isSynthesisSupported()) {
-    return { spoken: false, voiceMatched: false, reason: "unsupported" };
+export async function speak(text, lang = "en-IN", rate = DEFAULT_RATE) {
+  if (!text || !hasSynthesisSupport()) {
+    return;
   }
 
-  if (signal?.aborted) {
-    return { spoken: false, voiceMatched: false, reason: "aborted" };
+  // Cancel any earlier utterance and settle its pending promise immediately.
+  if (resolveActiveSpeak) {
+    resolveActiveSpeak();
+  }
+  window.speechSynthesis.cancel();
+  activeUtterance = null;
+
+  const voice = await findVoiceForLang(lang);
+  if (!voice) {
+    return;
   }
 
-  const voices = await loadVoices();
-  const voice = pickVoice(voices, lang);
-  const voiceMatched = Boolean(voice);
+  const speakPromise = new Promise((resolve) => {
+    let settled = false;
+    const safetyMs = Math.min(
+      SPEAK_SAFETY_MAX_MS,
+      Math.max(SPEAK_SAFETY_MIN_MS, text.length * SPEAK_MS_PER_CHAR)
+    );
 
-  if (signal?.aborted) {
-    return { spoken: false, voiceMatched, reason: "aborted" };
-  }
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(safetyTimer);
+      if (resolveActiveSpeak === finish) {
+        resolveActiveSpeak = null;
+      }
+      if (activeSpeakPromise === speakPromise) {
+        activeSpeakPromise = null;
+      }
+      activeUtterance = null;
+      resolve();
+    };
 
-  return new Promise((resolve) => {
-    const synth = window.speechSynthesis;
-    synth.cancel();
+    const safetyTimer = setTimeout(finish, safetyMs);
+    resolveActiveSpeak = finish;
 
     const utterance = new window.SpeechSynthesisUtterance(text);
     utterance.lang = lang;
     utterance.rate = rate;
-    if (voice) {
-      utterance.voice = voice;
-    }
+    utterance.voice = voice;
+    utterance.onend = finish;
+    utterance.onerror = finish;
 
-    let settled = false;
-    // Chrome can occasionally drop `onend`; guard with a length-based safety timeout.
-    const safetyMs = Math.min(18000, Math.max(4500, text.length * 140));
-
-    const finish = (spoken, reason) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(safetyTimer);
-      signal?.removeEventListener("abort", onAbort);
-      resolve({ spoken, voiceMatched, reason });
-    };
-
-    const onAbort = () => {
-      synth.cancel();
-      finish(false, "aborted");
-    };
-
-    const safetyTimer = setTimeout(() => {
-      finish(true, "timeout-fallback");
-    }, safetyMs);
-
-    signal?.addEventListener("abort", onAbort, { once: true });
-
-    utterance.onend = () => finish(true, "completed");
-    utterance.onerror = (event) =>
-      finish(false, event?.error || "synthesis-error");
+    // Hold module-level reference so Chrome cannot garbage-collect before "end".
+    activeUtterance = utterance;
 
     try {
-      synth.speak(utterance);
+      window.speechSynthesis.speak(utterance);
     } catch {
-      finish(false, "synthesis-exception");
+      finish();
     }
   });
+
+  activeSpeakPromise = speakPromise;
+  return speakPromise;
 }
 
 /**
- * Listen for spoken input and return transcript + confidence.
- * Stops automatically after `silenceMs` of silence once speech starts,
- * after `initialNoSpeechMs` if nothing is heard at all, or at `maxMs` total.
+ * Stop any active speech recognition and cancel any speech synthesis in progress.
+ */
+export function abortAll() {
+  sessionGeneration += 1;
+  if (activeTranscribeStop) {
+    activeTranscribeStop("aborted");
+  }
+  if (hasSynthesisSupport()) {
+    window.speechSynthesis.cancel();
+  }
+  if (resolveActiveSpeak) {
+    resolveActiveSpeak();
+  }
+  activeUtterance = null;
+  activeSpeakPromise = null;
+}
+
+function mapRecognitionError(code) {
+  if (code === "not-allowed" || code === "service-not-allowed") return "denied";
+  if (code === "network") return "network";
+  if (code === "language-not-supported") return "language";
+  if (code === "no-speech" || code === "aborted") return "silence";
+  return "error";
+}
+
+/**
+ * Wait for any speech in progress to finish, then listen for spoken input.
+ * Always resolves with { text, confidence, reason } and never throws.
  *
  * @param {{
  *   lang?: string,
  *   silenceMs?: number,
  *   maxMs?: number,
- *   initialNoSpeechMs?: number,
- *   onInterim?: (text: string) => void,
- *   signal?: AbortSignal
+ *   noSpeechMs?: number,
+ *   onInterim?: (text: string) => void
  * }} [options]
  * @returns {Promise<{
- *   ok: boolean,
- *   transcript: string,
+ *   text: string,
  *   confidence: number,
- *   reason: string
+ *   reason: "ok" | "silence" | "denied" | "no-support" | "network" | "language" | "error"
  * }>}
  */
-export function transcribe({
+export async function transcribe({
   lang = "en-IN",
-  silenceMs = 4000,
-  maxMs = 45000,
-  initialNoSpeechMs = 5000,
-  onInterim,
-  signal
+  silenceMs = DEFAULT_SILENCE_MS,
+  maxMs = DEFAULT_MAX_MS,
+  noSpeechMs = DEFAULT_NO_SPEECH_MS,
+  onInterim
 } = {}) {
+  const myGeneration = sessionGeneration;
+
+  // Never listen while the app is still speaking aloud.
+  if (activeSpeakPromise) {
+    await activeSpeakPromise;
+  }
+
+  if (myGeneration !== sessionGeneration) {
+    return { text: "", confidence: 0, reason: "silence" };
+  }
+
   const Recognition = getRecognitionConstructor();
   if (!Recognition) {
-    return Promise.resolve({
-      ok: false,
-      transcript: "",
-      confidence: 0,
-      reason: "unsupported"
-    });
-  }
-
-  if (!isOnline()) {
-    return Promise.resolve({
-      ok: false,
-      transcript: "",
-      confidence: 0,
-      reason: "offline"
-    });
-  }
-
-  if (signal?.aborted) {
-    return Promise.resolve({
-      ok: false,
-      transcript: "",
-      confidence: 0,
-      reason: "aborted"
-    });
+    return { text: "", confidence: 0, reason: "no-support" };
   }
 
   return new Promise((resolve) => {
-    const rec = new Recognition();
-    rec.lang = lang;
-    rec.continuous = true;
-    rec.interimResults = true;
-    rec.maxAlternatives = 1;
-
     let settled = false;
-    let finalSegments = [];
-    let finalConfidences = [];
-    let latestInterim = "";
-    let hasHeardAnySpeech = false;
-    let stopReason = "";
-    let lastErrorReason = "";
+    let rec = null;
+    let restartedOnce = false;
+    let stoppedByUs = false;
+    let abortedByCaller = false;
+    let heardAnything = false;
+    let fatalReason = null;
 
-    let initialTimer = null;
+    const priorFinals = [];
+    const priorConfidences = [];
+    let instanceFinals = [];
+    let instanceConfidences = [];
+
+    const deadline = Date.now() + maxMs;
+    let noSpeechTimer = null;
     let silenceTimer = null;
     let maxTimer = null;
 
     const clearTimers = () => {
-      if (initialTimer) clearTimeout(initialTimer);
+      if (noSpeechTimer) clearTimeout(noSpeechTimer);
       if (silenceTimer) clearTimeout(silenceTimer);
       if (maxTimer) clearTimeout(maxTimer);
     };
 
-    const currentTranscript = () =>
-      [...finalSegments, latestInterim].join(" ").replace(/\s+/g, " ").trim();
+    const allFinalsText = () =>
+      [...priorFinals, ...instanceFinals]
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
 
-    const averageConfidence = () => {
-      const valid = finalConfidences.filter((c) => typeof c === "number" && c > 0);
-      if (valid.length === 0) return 0;
-      return valid.reduce((sum, val) => sum + val, 0) / valid.length;
+    const meanConfidence = () => {
+      const nonZero = [...priorConfidences, ...instanceConfidences].filter(
+        (c) => typeof c === "number" && c > 0
+      );
+      if (nonZero.length === 0) return 0;
+      return nonZero.reduce((sum, val) => sum + val, 0) / nonZero.length;
     };
 
-    const stopRecognition = (reason) => {
-      stopReason = stopReason || reason;
+    const finish = (overrideReason) => {
+      if (settled) return;
+      settled = true;
+      clearTimers();
+      if (activeTranscribeStop === stopByUs) {
+        activeTranscribeStop = null;
+      }
+
+      if (abortedByCaller) {
+        resolve({ text: "", confidence: 0, reason: "silence" });
+        return;
+      }
+
+      const text = allFinalsText();
+      const confidence = meanConfidence();
+
+      if (overrideReason) {
+        resolve({ text, confidence, reason: overrideReason });
+        return;
+      }
+      if (fatalReason) {
+        resolve({ text, confidence, reason: fatalReason });
+        return;
+      }
+      if (text) {
+        resolve({ text, confidence, reason: "ok" });
+        return;
+      }
+      resolve({ text: "", confidence: 0, reason: "silence" });
+    };
+
+    const stopByUs = (mode = "timer") => {
+      if (settled) return;
+      stoppedByUs = true;
+      if (mode === "aborted") {
+        abortedByCaller = true;
+      }
       try {
-        rec.stop();
+        if (mode === "aborted") {
+          rec?.abort();
+        } else {
+          rec?.stop();
+        }
       } catch {
-        finish();
+        finish(mode === "aborted" ? "silence" : null);
       }
     };
+
+    activeTranscribeStop = stopByUs;
 
     const resetSilenceTimer = () => {
       if (silenceTimer) clearTimeout(silenceTimer);
       silenceTimer = setTimeout(() => {
-        stopRecognition("silence-timeout");
+        stopByUs("silence-timer");
       }, silenceMs);
     };
 
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      clearTimers();
-      signal?.removeEventListener("abort", onAbort);
-
-      const transcript = currentTranscript();
-      const confidence = averageConfidence();
-
-      if (stopReason === "aborted") {
-        resolve({ ok: false, transcript: "", confidence: 0, reason: "aborted" });
-        return;
+    noSpeechTimer = setTimeout(() => {
+      if (!heardAnything) {
+        stopByUs("no-speech-timer");
       }
+    }, noSpeechMs);
 
-      if (lastErrorReason === "mic-blocked" || lastErrorReason === "network") {
-        resolve({
-          ok: false,
-          transcript,
-          confidence,
-          reason: lastErrorReason
-        });
-        return;
-      }
+    maxTimer = setTimeout(() => {
+      stopByUs("max-timer");
+    }, maxMs);
 
-      if (!transcript) {
-        resolve({
-          ok: false,
-          transcript: "",
-          confidence: 0,
-          reason: lastErrorReason || stopReason || "no-speech"
-        });
-        return;
-      }
+    const startInstance = () => {
+      instanceFinals = [];
+      instanceConfidences = [];
 
-      resolve({
-        ok: true,
-        transcript,
-        confidence,
-        reason: stopReason || "completed"
-      });
-    };
-
-    const onAbort = () => {
-      stopReason = "aborted";
       try {
-        rec.abort();
+        rec = new Recognition();
       } catch {
-        // Ignore abort errors when already stopped
+        fatalReason = "error";
+        finish("error");
+        return;
       }
-      finish();
-    };
 
-    signal?.addEventListener("abort", onAbort, { once: true });
+      rec.lang = lang;
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
 
-    rec.onstart = () => {
-      initialTimer = setTimeout(() => {
-        if (!hasHeardAnySpeech) {
-          stopRecognition("no-speech");
+      rec.onresult = (event) => {
+        instanceFinals = [];
+        instanceConfidences = [];
+        let interimPart = "";
+
+        for (let i = 0; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          const best = result[0];
+          if (!best) continue;
+          if (result.isFinal) {
+            const seg = best.transcript.trim();
+            if (seg) {
+              instanceFinals.push(seg);
+              instanceConfidences.push(best.confidence);
+            }
+          } else {
+            interimPart += ` ${best.transcript}`;
+          }
         }
-      }, initialNoSpeechMs);
 
-      maxTimer = setTimeout(() => {
-        stopRecognition("max-duration");
-      }, maxMs);
-    };
+        const preview = [...priorFinals, ...instanceFinals, interimPart]
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
 
-    rec.onspeechstart = () => {
-      hasHeardAnySpeech = true;
-      if (initialTimer) {
-        clearTimeout(initialTimer);
-        initialTimer = null;
-      }
-      resetSilenceTimer();
-    };
-
-    rec.onresult = (event) => {
-      finalSegments = [];
-      finalConfidences = [];
-      latestInterim = "";
-
-      for (let i = 0; i < event.results.length; i += 1) {
-        const result = event.results[i];
-        const best = result[0];
-        if (!best) continue;
-        if (result.isFinal) {
-          finalSegments.push(best.transcript.trim());
-          finalConfidences.push(best.confidence);
-        } else {
-          latestInterim += ` ${best.transcript}`;
+        if (preview) {
+          heardAnything = true;
+          if (noSpeechTimer) {
+            clearTimeout(noSpeechTimer);
+            noSpeechTimer = null;
+          }
+          resetSilenceTimer();
+          onInterim?.(preview);
         }
-      }
+      };
 
-      const text = currentTranscript();
-      if (text) {
-        hasHeardAnySpeech = true;
-        if (initialTimer) {
-          clearTimeout(initialTimer);
-          initialTimer = null;
+      rec.onerror = (event) => {
+        const mapped = mapRecognitionError(event?.error);
+        if (
+          mapped === "denied" ||
+          mapped === "network" ||
+          mapped === "language" ||
+          mapped === "error"
+        ) {
+          fatalReason = mapped;
         }
-        resetSilenceTimer();
-        onInterim?.(text);
+      };
+
+      rec.onend = () => {
+        if (settled) return;
+
+        priorFinals.push(...instanceFinals);
+        priorConfidences.push(...instanceConfidences);
+        instanceFinals = [];
+        instanceConfidences = [];
+
+        const remainingMs = deadline - Date.now();
+        if (
+          !stoppedByUs &&
+          !abortedByCaller &&
+          !fatalReason &&
+          !restartedOnce &&
+          priorFinals.length === 0 &&
+          remainingMs > RESTART_MIN_REMAINING_MS
+        ) {
+          restartedOnce = true;
+          startInstance();
+          return;
+        }
+
+        finish(null);
+      };
+
+      try {
+        rec.start();
+      } catch (err) {
+        fatalReason = err?.name === "NotAllowedError" ? "denied" : "error";
+        finish(fatalReason);
       }
     };
 
-    rec.onerror = (event) => {
-      const code = event?.error || "unknown";
-      if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") {
-        lastErrorReason = "mic-blocked";
-      } else if (code === "network") {
-        lastErrorReason = "network";
-      } else if (code === "no-speech") {
-        lastErrorReason = "no-speech";
-      } else if (code === "aborted") {
-        lastErrorReason = stopReason || "aborted";
-      } else {
-        lastErrorReason = code;
-      }
-    };
-
-    rec.onend = () => {
-      finish();
-    };
-
-    try {
-      rec.start();
-    } catch (err) {
-      lastErrorReason = err?.name === "NotAllowedError" ? "mic-blocked" : "start-failed";
-      finish();
-    }
+    startInstance();
   });
 }

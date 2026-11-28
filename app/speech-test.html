@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ek Minute — Speech Test</title>
+</head>
+<body>
+  <label for="lang">Language:</label>
+  <select id="lang">
+    <option value="hi-IN">Hindi (hi-IN)</option>
+    <option value="ta-IN">Tamil (ta-IN)</option>
+    <option value="en-IN">English (en-IN)</option>
+  </select>
+  <button id="speak-btn" type="button">Speak sample</button>
+  <button id="listen-btn" type="button">Listen</button>
+  <pre id="output"></pre>
+
+  <script type="module">
+    import { isSupported, hasVoice, speak, transcribe, abortAll } from "./js/speech.js";
+
+    const SAMPLES = {
+      "hi-IN": "बोलिए, क्या हो रहा है?",
+      "ta-IN": "சொல்லுங்கள், என்ன நடக்குது?",
+      "en-IN": "Tell me what is happening."
+    };
+
+    const langEl = document.getElementById("lang");
+    const outputEl = document.getElementById("output");
+
+    document.getElementById("speak-btn").addEventListener("click", async () => {
+      const lang = langEl.value;
+      const voiceOk = await hasVoice(lang);
+      outputEl.textContent = JSON.stringify(
+        { action: "speak", lang, supported: isSupported(), hasVoice: voiceOk },
+        null,
+        2
+      );
+      await speak(SAMPLES[lang], lang, 0.85);
+      outputEl.textContent += "\nspeak() resolved";
+    });
+
+    document.getElementById("listen-btn").addEventListener("click", async () => {
+      abortAll();
+      const lang = langEl.value;
+      outputEl.textContent = "Listening...";
+      const result = await transcribe({
+        lang,
+        onInterim: (interim) => {
+          outputEl.textContent = `Interim: ${interim}`;
+        }
+      });
+      outputEl.textContent = JSON.stringify(result, null, 2);
+    });
+  </script>
+</body>
+</html>

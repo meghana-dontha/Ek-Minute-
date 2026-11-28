@@ -1,75 +1,53 @@
 /**
- * Pure client/Node rules engine for Ek Minute.
- * No DOM dependencies; works identically in browsers and `node --test`.
+ * Pure rules engine for Ek Minute.
+ * No DOM, no window, no fetch, no fs, no JSON imports.
+ * Works identically in Node and browsers.
  */
 
-const CATEGORIES = ["authority", "threat", "money", "secrecy", "urgency"];
+export const CATEGORIES = ["authority", "threat", "money", "secrecy", "urgency"];
 const FUZZY_MIN_LENGTH = 5;
+const LATIN_SINGLE_WORD_RE = /^[a-z0-9]+$/;
 
 /**
- * Known spoken/transcription spelling variants mapped to canonical tokens.
- * Keys must already match post-punctuation normalization (spaces between separated letters).
+ * Unicode-aware boundaries (never use \w or \b because they break Devanagari/Tamil).
  */
 const VARIANT_MAP = [
-  [/\bo\s+t\s+p\b/g, "otp"],
-  [/ओ\s*टी\s*पी/g, "otp"],
-  [/ஓ\s*டி\s*பி/g, "otp"],
-  [/\bp\s+i\s+n\b/g, "pin"],
-  [/पिन/g, "pin"],
-  [/பின்/g, "pin"],
-  [/\bu\s+p\s+i\b/g, "upi"],
-  [/यू\s*पी\s*आई/g, "upi"],
-  [/யு\s*பி\s*ஐ/g, "upi"],
-  [/\bc\s+b\s+i\b/g, "cbi"],
-  [/सी\s*बी\s*आई/g, "cbi"],
-  [/சி\s*பி\s*ஐ/g, "cbi"],
-  [/\br\s+b\s+i\b/g, "rbi"],
-  [/\bf\s+i\s+r\b/g, "fir"],
-  [/\bany\s+desk\b/g, "anydesk"],
-  [/\bteam\s+viewer\b/g, "teamviewer"],
-  [/\bdo\s+not\b/g, "dont"]
+  [/(?<![\p{L}\p{M}\p{N}])o\s+t\s+p(?![\p{L}\p{M}\p{N}])/gu, "otp"],
+  [/(?<![\p{L}\p{M}\p{N}])oh\s+tee\s+pee(?![\p{L}\p{M}\p{N}])/gu, "otp"],
+  [/(?<![\p{L}\p{M}\p{N}])ओ\s*टी\s*पी(?![\p{L}\p{M}\p{N}])/gu, "otp"],
+  [/(?<![\p{L}\p{M}\p{N}])ஓ\s*டி\s*பி(?![\p{L}\p{M}\p{N}])/gu, "otp"],
+  [/(?<![\p{L}\p{M}\p{N}])p\s+i\s+n(?![\p{L}\p{M}\p{N}])/gu, "pin"],
+  [/(?<![\p{L}\p{M}\p{N}])पिन(?![\p{L}\p{M}\p{N}])/gu, "pin"],
+  [/(?<![\p{L}\p{M}\p{N}])பின்(?![\p{L}\p{M}\p{N}])/gu, "pin"],
+  [/(?<![\p{L}\p{M}\p{N}])u\s+p\s+i(?![\p{L}\p{M}\p{N}])/gu, "upi"],
+  [/(?<![\p{L}\p{M}\p{N}])यू\s*पी\s*आई(?![\p{L}\p{M}\p{N}])/gu, "upi"],
+  [/(?<![\p{L}\p{M}\p{N}])யு\s*பி\s*ஐ(?![\p{L}\p{M}\p{N}])/gu, "upi"],
+  [/(?<![\p{L}\p{M}\p{N}])c\s+b\s+i(?![\p{L}\p{M}\p{N}])/gu, "cbi"],
+  [/(?<![\p{L}\p{M}\p{N}])सी\s*बी\s*आई(?![\p{L}\p{M}\p{N}])/gu, "cbi"],
+  [/(?<![\p{L}\p{M}\p{N}])சி\s*பி\s*ஐ(?![\p{L}\p{M}\p{N}])/gu, "cbi"],
+  [/(?<![\p{L}\p{M}\p{N}])r\s+b\s+i(?![\p{L}\p{M}\p{N}])/gu, "rbi"],
+  [/(?<![\p{L}\p{M}\p{N}])f\s+i\s+r(?![\p{L}\p{M}\p{N}])/gu, "fir"],
+  [/(?<![\p{L}\p{M}\p{N}])any\s+desk(?![\p{L}\p{M}\p{N}])/gu, "anydesk"],
+  [/(?<![\p{L}\p{M}\p{N}])team\s+viewer(?![\p{L}\p{M}\p{N}])/gu, "teamviewer"],
+  [/(?<![\p{L}\p{M}\p{N}])do\s+not(?![\p{L}\p{M}\p{N}])/gu, "dont"]
 ];
 
 /**
- * Load keywords.json in both Node (via fs/promises) and browsers (via fetch).
- */
-async function loadDefaultKeywords() {
-  if (
-    typeof window === "undefined" &&
-    typeof process !== "undefined" &&
-    process.versions?.node
-  ) {
-    const { readFile } = await import("node:fs/promises");
-    const jsonUrl = new URL("../data/keywords.json", import.meta.url);
-    return JSON.parse(await readFile(jsonUrl, "utf8"));
-  }
-
-  const res = await fetch(new URL("../data/keywords.json", import.meta.url));
-  if (!res.ok) {
-    throw new Error(`Failed to load keywords.json (${res.status})`);
-  }
-  return res.json();
-}
-
-const DEFAULT_KEYWORDS = await loadDefaultKeywords();
-
-/**
- * Normalize text for cross-script keyword matching:
- * - lowercase
- * - remove apostrophes without splitting ("don't" -> "dont")
- * - replace punctuation/symbols with spaces while preserving Unicode letters & vowel marks
- * - apply spoken spelling variant mappings
- * - collapse repeated whitespace
+ * Normalize text using Unicode NFC, lowercase, Unicode-aware punctuation removal,
+ * and canonical variant mapping.
+ *
+ * @param {string} text
+ * @returns {string}
  */
 export function normalize(text) {
   if (typeof text !== "string" || !text.trim()) {
     return "";
   }
 
-  let out = text.toLowerCase();
-  // Keep contractions like don't -> dont before general punctuation removal
+  let out = text.normalize("NFC").toLowerCase();
+  // Remove apostrophes before stripping punctuation so "don't" -> "dont"
   out = out.replace(/['’]/g, "");
-  // Keep letters (\p{L}), combining marks (\p{M}, critical for Devanagari/Tamil matras), numbers (\p{N})
+  // Keep Unicode letters (\p{L}), combining marks (\p{M}), and numbers (\p{N})
   out = out.replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ");
   out = out.replace(/\s+/g, " ").trim();
 
@@ -81,8 +59,11 @@ export function normalize(text) {
 }
 
 /**
- * Compute Levenshtein edit distance, returning early with 2 if > 1.
- * Used for edit-distance-1 fuzzy matching on words of 5+ characters.
+ * Check whether two strings have Levenshtein edit distance <= 1.
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
  */
 export function editDistanceWithinOne(a, b) {
   if (a === b) return true;
@@ -90,7 +71,6 @@ export function editDistanceWithinOne(a, b) {
   const lenB = b.length;
   if (Math.abs(lenA - lenB) > 1) return false;
 
-  // Use classic two-pointer check when lengths differ or match
   let i = 0;
   let j = 0;
   let edits = 0;
@@ -116,82 +96,149 @@ export function editDistanceWithinOne(a, b) {
   if (i < lenA || j < lenB) {
     edits += 1;
   }
+
   return edits <= 1;
 }
 
 /**
- * Check whether a normalized keyword or multi-word phrase matches normalized tokens.
+ * Compute verdict level from a list of matched categories.
+ * red = 3+ categories OR (secrecy + money); amber = 2; green = 0 or 1.
+ *
+ * @param {string[]} categories
+ * @returns {"red" | "amber" | "green"}
  */
-function matchesKeyword(tokens, normalizedText, rawKeyword) {
-  const kw = normalize(rawKeyword);
-  if (!kw) return false;
+export function levelFor(categories = []) {
+  const unique = new Set(
+    Array.isArray(categories)
+      ? categories.filter((c) => CATEGORIES.includes(c))
+      : []
+  );
+  const count = unique.size;
 
-  // Multi-word phrase: check contiguous token-sequence match
-  if (kw.includes(" ")) {
-    const paddedText = ` ${normalizedText} `;
-    if (paddedText.includes(` ${kw} `)) {
-      return true;
+  if (count >= 3 || (unique.has("secrecy") && unique.has("money"))) {
+    return "red";
+  }
+  if (count === 2) {
+    return "amber";
+  }
+  return "green";
+}
+
+/**
+ * Extract normalized keyword entries for a single category from either:
+ * - { en: [...], hi: { needsReview: true, keywords: [...] }, ta: { ... } }
+ * - flat array [...]
+ */
+function compileCategoryEntries(categoryData) {
+  const entries = [];
+
+  const pushKeywords = (lang, rawList) => {
+    const list = Array.isArray(rawList)
+      ? rawList
+      : Array.isArray(rawList?.keywords)
+        ? rawList.keywords
+        : [];
+
+    for (const raw of list) {
+      const norm = normalize(raw);
+      if (!norm) continue;
+      const isLatinSingle =
+        lang === "en" && !norm.includes(" ") && LATIN_SINGLE_WORD_RE.test(norm);
+      entries.push({ raw, norm, isLatinSingle });
+    }
+  };
+
+  if (Array.isArray(categoryData)) {
+    pushKeywords("en", categoryData);
+    return entries;
+  }
+
+  if (categoryData && typeof categoryData === "object") {
+    for (const [lang, listOrObj] of Object.entries(categoryData)) {
+      pushKeywords(lang, listOrObj);
+    }
+  }
+
+  return entries;
+}
+
+/**
+ * Match a compiled keyword entry against normalized text and its space-split tokens.
+ * - Latin single-word English keywords: whole-token match only, with fuzzy edit distance 1 on 5+ letter tokens.
+ * - Multi-word phrases and all Hindi/Tamil keywords: substring match of normalized text.
+ */
+function matchesEntry(tokens, normalizedText, entry) {
+  if (entry.isLatinSingle) {
+    for (const token of tokens) {
+      if (token === entry.norm) return true;
+      if (
+        LATIN_SINGLE_WORD_RE.test(token) &&
+        token.length >= FUZZY_MIN_LENGTH &&
+        entry.norm.length >= FUZZY_MIN_LENGTH &&
+        editDistanceWithinOne(token, entry.norm)
+      ) {
+        return true;
+      }
     }
     return false;
   }
 
-  // Single-word keyword: exact token match, or fuzzy match (distance <= 1) for 5+ char words
-  for (const token of tokens) {
-    if (token === kw) return true;
-    if (
-      token.length >= FUZZY_MIN_LENGTH &&
-      kw.length >= FUZZY_MIN_LENGTH &&
-      editDistanceWithinOne(token, kw)
-    ) {
-      return true;
-    }
-  }
-
-  return false;
+  return normalizedText.includes(entry.norm);
 }
 
 /**
- * Score a transcript against all five red-flag categories across Hindi, Tamil, and English.
+ * Build a pure scorer bound to the provided keywords structure.
  *
- * @param {string} text - User transcript (single or mixed language)
- * @param {Record<string, string[]>} [keywords] - Optional keyword map override
- * @returns {{ points: number, categories: string[], level: "red" | "amber" | "green" }}
+ * @param {Record<string, unknown>} keywords
+ * @returns {{
+ *   normalize: (text: string) => string,
+ *   score: (text: string) => {
+ *     points: number,
+ *     categories: string[],
+ *     matched: Record<string, string[]>,
+ *     level: "red" | "amber" | "green"
+ *   }
+ * }}
  */
-export function score(text, keywords = DEFAULT_KEYWORDS) {
-  const normalizedText = normalize(text);
-  if (!normalizedText) {
-    return { points: 0, categories: [], level: "green" };
-  }
-
-  const tokens = normalizedText.split(" ");
-  const matchedCategories = [];
-
+export function createScorer(keywords = {}) {
+  const compiled = {};
   for (const category of CATEGORIES) {
-    const list = keywords[category] || [];
-    if (list.some((kw) => matchesKeyword(tokens, normalizedText, kw))) {
-      matchedCategories.push(category);
+    compiled[category] = compileCategoryEntries(keywords?.[category]);
+  }
+
+  function score(text) {
+    const normalizedText = normalize(text);
+    if (!normalizedText) {
+      return { points: 0, categories: [], matched: {}, level: "green" };
     }
+
+    const tokens = normalizedText.split(" ");
+    const categories = [];
+    const matched = {};
+
+    for (const category of CATEGORIES) {
+      const fired = [];
+      for (const entry of compiled[category]) {
+        if (matchesEntry(tokens, normalizedText, entry)) {
+          if (!fired.includes(entry.raw)) {
+            fired.push(entry.raw);
+          }
+        }
+      }
+
+      if (fired.length > 0) {
+        categories.push(category);
+        matched[category] = fired;
+      }
+    }
+
+    return {
+      points: categories.length,
+      categories,
+      matched,
+      level: levelFor(categories)
+    };
   }
 
-  return computeVerdict(matchedCategories);
-}
-
-/**
- * Compute verdict level from a set/array of matched category names.
- * Exported so flow.js can combine spoken transcript matches with Yes/No answers.
- */
-export function computeVerdict(categoriesInput) {
-  const categories = CATEGORIES.filter((cat) => categoriesInput.includes(cat));
-  const points = categories.length;
-  const hasSecrecyAndMoney =
-    categories.includes("secrecy") && categories.includes("money");
-
-  let level = "green";
-  if (points >= 3 || hasSecrecyAndMoney) {
-    level = "red";
-  } else if (points === 2) {
-    level = "amber";
-  }
-
-  return { points, categories, level };
+  return { score, normalize };
 }
