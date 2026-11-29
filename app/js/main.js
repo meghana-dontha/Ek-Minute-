@@ -36,6 +36,12 @@ const questionProgress = document.getElementById("question-progress");
 const questionText = document.getElementById("question-text");
 const yesBtn = document.getElementById("btn-yes");
 const noBtn = document.getElementById("btn-no");
+const fourWayExtra = document.getElementById("four-way-extra");
+const notSureBtn = document.getElementById("btn-not-sure");
+const explainToggleBtn = document.getElementById("explain-toggle-btn");
+const explainForm = document.getElementById("explain-form");
+const explainInput = document.getElementById("explain-input");
+const explainSubmitBtn = document.getElementById("explain-submit-btn");
 const retryActions = document.getElementById("retry-actions");
 const retryMicBtn = document.getElementById("retry-mic-btn");
 const tapModeBtn = document.getElementById("tap-mode-btn");
@@ -92,6 +98,10 @@ function saveLanguage(lang) {
     // Storage unavailable (private browsing); keep in memory.
   }
 }
+
+const appStateExtra = {
+  lastGuidance: null
+};
 
 function saveContact(contact) {
   appState.contact = contact;
@@ -221,10 +231,16 @@ export function applyLanguageStrings() {
 
   // Verdict & family
   document.getElementById("reasons-title").textContent = s.reasonsTitle;
+  document.getElementById("verdict-steps-title").textContent = s.stepsNextTitle;
   document.getElementById("call-1930-link").textContent = s.call1930Btn;
   document.getElementById("tell-family-btn").textContent = s.tellFamilyBtn;
   document.getElementById("start-over-btn").textContent = s.startOverBtn;
   document.getElementById("desktop-call-note").textContent = s.desktopCallNote;
+  document.getElementById("not-sure-main").textContent = s.notSureBtnMain;
+  document.getElementById("not-sure-sub").textContent = s.notSureBtnSub;
+  explainToggleBtn.textContent = s.explainToggleBtn;
+  explainInput.placeholder = s.explainPlaceholder;
+  explainSubmitBtn.textContent = s.explainSubmitBtn;
 
   document.getElementById("family-panel-title").textContent = s.familyPanelTitle;
   document.getElementById("family-panel-sub").textContent = s.familyPanelSub;
@@ -294,22 +310,43 @@ const VERDICT_SVGS = {
   green: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M8.5 12.5L11 15L15.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 
-function renderVerdict(level, categories = []) {
+function renderVerdictSteps(steps = []) {
+  const box = document.getElementById("verdict-steps-box");
+  const list = document.getElementById("verdict-steps-list");
+  list.innerHTML = "";
+
+  if (!Array.isArray(steps) || steps.length === 0) {
+    box.classList.add("hidden");
+    return;
+  }
+
+  for (const stepText of steps) {
+    const li = document.createElement("li");
+    li.textContent = stepText;
+    list.appendChild(li);
+  }
+
+  box.classList.toggle("hidden", list.children.length === 0);
+}
+
+function renderVerdict(level, categories = [], guidance = null) {
   const lang = appState.lang || "en-IN";
   const s = getStrings(lang);
   const verdict = s.verdicts[level] || s.verdicts.amber;
 
   appState.lastVerdictLevel = level;
   appState.lastCategories = categories;
+  appStateExtra.lastGuidance = guidance;
 
   const card = document.getElementById("verdict-card");
   card.className = `verdict-box verdict-${level}`;
 
   document.getElementById("verdict-icon").innerHTML = VERDICT_SVGS[level] || VERDICT_SVGS.amber;
   document.getElementById("verdict-badge").textContent = verdict.badge;
-  document.getElementById("verdict-headline").textContent = verdict.headline;
-  document.getElementById("verdict-message").textContent = verdict.message;
+  document.getElementById("verdict-headline").textContent = guidance?.headline || verdict.headline;
+  document.getElementById("verdict-message").textContent = guidance?.message || verdict.message;
   renderVerdictReasons(categories, s);
+  renderVerdictSteps(guidance?.steps || []);
 
   convStatus.textContent = verdict.badge;
   voiceStatusPill.className = level === "green" ? "status-pill" : "status-pill warning";
@@ -390,12 +427,14 @@ const flow = createFlowController({
       voiceStatusPill.className = "status-pill";
       convStatus.textContent = s.statusReady;
       transcriptText.textContent = s.transcriptEmpty;
+      explainInput.value = "";
+      explainForm.classList.add("hidden");
       showCardPanel("idle");
       return;
     }
 
     if (state === STATES.VERDICT) {
-      renderVerdict(data.level || "amber", data.categories || []);
+      renderVerdict(data.level || "amber", data.categories || [], data.guidance || null);
       return;
     }
 
@@ -438,6 +477,8 @@ const flow = createFlowController({
         document.getElementById("yes-sub").textContent = "";
         document.getElementById("no-main").textContent = s.confirmNoBtn;
         document.getElementById("no-sub").textContent = "";
+        fourWayExtra.classList.add("hidden");
+        explainForm.classList.add("hidden");
       } else {
         questionEyebrow.textContent = s.questionEyebrow;
         questionProgress.textContent =
@@ -451,10 +492,16 @@ const flow = createFlowController({
         document.getElementById("yes-sub").textContent = s.yesBtnSub;
         document.getElementById("no-main").textContent = s.noBtnMain;
         document.getElementById("no-sub").textContent = s.noBtnSub;
+        fourWayExtra.classList.toggle("hidden", !data.showFourWay);
+        if (!data.showFourWay) {
+          explainForm.classList.add("hidden");
+        }
       }
       questionCard.classList.remove("hidden");
     } else {
       questionCard.classList.add("hidden");
+      fourWayExtra.classList.add("hidden");
+      explainForm.classList.add("hidden");
     }
 
     retryActions.classList.toggle("hidden", !data.showRetryActions);
@@ -524,6 +571,22 @@ function init() {
 
   yesBtn.addEventListener("click", () => flow.submitTap("yes"));
   noBtn.addEventListener("click", () => flow.submitTap("no"));
+  notSureBtn.addEventListener("click", () => flow.submitTap("not_sure"));
+  explainToggleBtn.addEventListener("click", () => {
+    const opening = explainForm.classList.contains("hidden");
+    explainForm.classList.toggle("hidden", !opening);
+    if (opening) {
+      explainInput.focus();
+    }
+  });
+  explainForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = explainInput.value.trim();
+    if (!text) return;
+    explainInput.value = "";
+    explainForm.classList.add("hidden");
+    flow.submitTap({ kind: "explanation", text });
+  });
   retryMicBtn.addEventListener("click", () => flow.submitTap("retry"));
   tapModeBtn.addEventListener("click", () => flow.submitTap("tap-only"));
 
@@ -538,7 +601,7 @@ function init() {
   document.getElementById("tell-family-btn").addEventListener("click", renderFamilyPanel);
 
   document.getElementById("back-to-verdict-btn").addEventListener("click", () => {
-    renderVerdict(appState.lastVerdictLevel, appState.lastCategories);
+    renderVerdict(appState.lastVerdictLevel, appState.lastCategories, appStateExtra.lastGuidance);
   });
 
   document.getElementById("copy-message-btn").addEventListener("click", async () => {

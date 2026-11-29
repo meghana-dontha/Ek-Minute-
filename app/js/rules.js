@@ -8,6 +8,29 @@ export const CATEGORIES = ["authority", "threat", "money", "secrecy", "urgency"]
 const FUZZY_MIN_LENGTH = 5;
 const LATIN_SINGLE_WORD_RE = /^[a-z0-9]+$/;
 
+const QR_MENTION_RE =
+  /(?<![\p{L}\p{M}\p{N}])(?:qr(?:\s*code)?|क्यूआर(?:\s*कोड)?|க்யூஆர்(?:\s*கோடு)?)(?![\p{L}\p{M}\p{N}])|\bscan\s+(?:a\s+|the\s+|this\s+)?(?:qr|barcode)\b/iu;
+
+const QR_EXPLICIT_SCAM_RE =
+  /(?:qr\s*scam|scan\s+(?:a\s+|the\s+|this\s+)?qr(?:\s*code)?\s+(?:to\s+)?(?:receive|get|claim)|स्कैन\s*(?:करो|करें|करके)\s*(?:पैसे|रुपये|रुपए)|पैसे\s*(?:पाने|मिलने)\s*के\s*लिए\s*(?:क्यूआर|स्कैन)|paise\s+(?:milne|lene|aane)\s+ke\s+liye\s+(?:qr|scan)|panam\s+vara\s+(?:qr|scan)|பணம்\s*(?:வர|பெற)\s*(?:க்யூஆர்|ஸ்கேன்))/iu;
+
+const QR_BENIGN_CONTEXT_RE =
+  /(?:menu|restaurant|cafe|hotel|dhaba|canteen|wifi|wi\s*fi|ticket|metro|bus|train|boarding\s*pass|flight|museum|library|brochure|poster|leaflet|catalogue|catalog|attendance|vaccination|parking|मेनू|रेस्टोरेंट|होटल|टिकट|மெனு|உணவகம்|ஹோட்டல்|டிக்கெட்)/iu;
+
+const QR_PAYMENT_OR_SCAM_CONTEXT_RE =
+  /(?:receive|get\s+money|refund|cashback|prize|lottery|reward|claim|credit|deposit|upi|pin|otp|collect|approve|money|rupees|paise|paisa|rupaye|buyer|seller|olx|पैसे|पैसा|रुपये|रुपए|रिफंड|कैशबैक|पाने|मिलने|आएंगे|पिन|ओटीपी|यूपीआई|பணம்|காசு|பெற|வர|திருப்பி|பின்|ஓடிபி|யுபிஐ|panam|kaasu)/iu;
+
+const ADVICE_OBJECTS_GROUP =
+  "(?:otp|pin|password|passcode|cvv|money|amount|details|banking\\s*details|code|link|links|url|qr(?:\\s*code)?|card|upi|ओटीपी|पिन|पासवर्ड|पैसे|लिंक|ஓடிபி|பின்|பணம்|லிங்க்)";
+
+const ADVICE_DET_GROUP =
+  "(?:(?:my|your|the|any|that|this|a|an|on|to|for|with|me|us|them|unknown)\\s+){0,3}";
+
+const NEGATED_ADVICE_SPAN_RE = new RegExp(
+  `(?:(?:never\\s+to|never|do\\s+not|dont|not\\s+to)\\s+(?:ever\\s+)?(?:share|give|tell|send|disclose|enter|click|open|pay|scan)\\s+${ADVICE_DET_GROUP}${ADVICE_OBJECTS_GROUP}(?:\\s+(?:(?:and|or)\\s+)?${ADVICE_DET_GROUP}${ADVICE_OBJECTS_GROUP})*|(?:never|does\\s*not|doesnt)\\s+asks?\\s+(?:for|you\\s+for)\\s+${ADVICE_DET_GROUP}${ADVICE_OBJECTS_GROUP}(?:\\s+(?:(?:and|or)\\s+)?${ADVICE_OBJECTS_GROUP})*|warned\\s+(?:me\\s+)?(?:never|not)\\s+to\\s+(?:share|give|click|pay|scan)\\s+${ADVICE_DET_GROUP}${ADVICE_OBJECTS_GROUP}|advised\\s+(?:me\\s+)?(?:never|not)\\s+to\\s+(?:share|give|click|pay|scan)\\s+${ADVICE_DET_GROUP}${ADVICE_OBJECTS_GROUP}|(?:${ADVICE_OBJECTS_GROUP}\\s+)?कभी\\s*(?:मत|न)\\s*(?:बताएँ|बताएं|बताना|दें|शेयर|भेजें)(?:\\s+${ADVICE_OBJECTS_GROUP})?|बैंक\\s*कभी\\s*(?:ओटीपी|पिन)\\s*नहीं\\s*मांगता|(?:${ADVICE_OBJECTS_GROUP}\\s+)?ஒருபோதும்\\s*(?:பகிராதீர்கள்|சொல்லாதீர்கள்)(?:\\s+${ADVICE_OBJECTS_GROUP})?|வங்கி\\s*(?:ஓடிபி|பின்)\\s*கேட்காது|otp\\s*(?:share|bata)\\s*mat\\s*karna)`,
+  "giu"
+);
+
 /**
  * Unicode-aware boundaries (never use \w or \b because they break Devanagari/Tamil).
  */
@@ -187,6 +210,99 @@ function matchesEntry(tokens, normalizedText, entry) {
 }
 
 /**
+ * Analyze whether a text describes a suspicious QR payment/collect scam vs harmless QR use.
+ *
+ * @param {string} rawText
+ * @returns {{ hasQrMention: boolean, isSuspiciousQr: boolean, isBenignQr: boolean }}
+ */
+export function analyzeQrContext(rawText) {
+  const norm = normalize(rawText);
+  if (!norm) {
+    return { hasQrMention: false, isSuspiciousQr: false, isBenignQr: false };
+  }
+
+  const hasQrMention = QR_MENTION_RE.test(norm) || QR_EXPLICIT_SCAM_RE.test(norm);
+  if (!hasQrMention) {
+    return { hasQrMention: false, isSuspiciousQr: false, isBenignQr: false };
+  }
+
+  const hasPaymentOrScam =
+    QR_PAYMENT_OR_SCAM_CONTEXT_RE.test(norm) || QR_EXPLICIT_SCAM_RE.test(norm);
+  const hasBenign = QR_BENIGN_CONTEXT_RE.test(norm);
+
+  if (hasBenign && !hasPaymentOrScam) {
+    return { hasQrMention: true, isSuspiciousQr: false, isBenignQr: true };
+  }
+
+  if (hasPaymentOrScam) {
+    return { hasQrMention: true, isSuspiciousQr: true, isBenignQr: false };
+  }
+
+  return { hasQrMention: true, isSuspiciousQr: false, isBenignQr: false };
+}
+
+/**
+ * Split text into sentence/contrastive clauses cleanly while preserving list commas inside phrases.
+ *
+ * @param {string} rawText
+ * @returns {string[]}
+ */
+export function splitClauses(rawText) {
+  if (typeof rawText !== "string" || !rawText.trim()) return [];
+  return rawText
+    .split(/[.?!;\n]+/)
+    .flatMap((part) =>
+      part.split(/\b(?:but|however|though|yet|lekin|magar|par|aana)\b|,\s*(?=(?:but|however|though|yet|the\s+|someone|they|he|she|we|i\b|a\s+caller|caller))/iu)
+    )
+    .map((c) => c.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Detect whether text contains a negated safety-advice span
+ * (e.g. "My bank told me never to share my OTP").
+ *
+ * @param {string} rawText
+ * @returns {boolean}
+ */
+export function isNegatedSafetyAdvice(rawText) {
+  const norm = normalize(rawText);
+  if (!norm) return false;
+  NEGATED_ADVICE_SPAN_RE.lastIndex = 0;
+  return NEGATED_ADVICE_SPAN_RE.test(norm);
+}
+
+/**
+ * Remove negated safety-advice spans from clauses so false-positive advice
+ * does not trigger money/link warnings while preserving independent scam clauses.
+ *
+ * @param {string} rawText
+ * @returns {string}
+ */
+export function stripNegatedAdviceClauses(rawText) {
+  if (typeof rawText !== "string" || !rawText.trim()) return "";
+  const clauses = splitClauses(rawText);
+  const cleaned = [];
+
+  for (const clause of clauses) {
+    const normClause = normalize(clause);
+    if (!normClause) continue;
+    NEGATED_ADVICE_SPAN_RE.lastIndex = 0;
+    if (NEGATED_ADVICE_SPAN_RE.test(normClause)) {
+      NEGATED_ADVICE_SPAN_RE.lastIndex = 0;
+      const remainder = normClause.replace(NEGATED_ADVICE_SPAN_RE, " ").replace(/\s+/g, " ").trim();
+      if (remainder) {
+        cleaned.push(remainder);
+      }
+    } else {
+      cleaned.push(normClause);
+    }
+  }
+
+  return cleaned.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/**
  * Build a pure scorer bound to the provided keywords structure.
  *
  * @param {Record<string, unknown>} keywords
@@ -213,17 +329,32 @@ export function createScorer(keywords = {}) {
     }
 
     const tokens = normalizedText.split(" ");
+    const nonNegatedMoneyText = stripNegatedAdviceClauses(text);
+    const nonNegatedMoneyTokens = nonNegatedMoneyText
+      ? nonNegatedMoneyText.split(" ")
+      : [];
+    const qrContext = analyzeQrContext(text);
+
     const categories = [];
     const matched = {};
 
     for (const category of CATEGORIES) {
       const fired = [];
-      for (const entry of compiled[category]) {
-        if (matchesEntry(tokens, normalizedText, entry)) {
-          if (!fired.includes(entry.raw)) {
-            fired.push(entry.raw);
+      const activeText = category === "money" ? nonNegatedMoneyText : normalizedText;
+      const activeTokens = category === "money" ? nonNegatedMoneyTokens : tokens;
+
+      if (activeText) {
+        for (const entry of compiled[category]) {
+          if (matchesEntry(activeTokens, activeText, entry)) {
+            if (!fired.includes(entry.raw)) {
+              fired.push(entry.raw);
+            }
           }
         }
+      }
+
+      if (category === "money" && qrContext.isSuspiciousQr && !fired.includes("scan qr")) {
+        fired.push("scan qr");
       }
 
       if (fired.length > 0) {
@@ -287,6 +418,9 @@ const NO_TOKENS = new Set([
   "இல்ல"
 ]);
 
+const NOT_SURE_RE =
+  /(?:not\s+sure|unsure|dont\s+know|do\s+not\s+know|maybe|perhaps|not\s+remember|forgot|confused|pata\s+nahi|malum\s+nahi|samajh\s+nahi|शायद|पता\s+नहीं|मालूम\s+नहीं|याद\s+नहीं|समझ\s+नहीं|தெரியல|தெரியாது|ஞாபகம்\s+இல்லை|theriyala|theriyathu|theriyadhu|puriyala)/iu;
+
 /**
  * Parse a spoken Yes/No answer in Hindi, Tamil, or English.
  * Returns "yes", "no", or "unknown".
@@ -309,5 +443,33 @@ export function parseYesNo(text) {
 
   if (hasYes && !hasNo) return "yes";
   if (hasNo && !hasYes) return "no";
+  return "unknown";
+}
+
+/**
+ * Parse a 4-way answer in adaptive questioning:
+ * "yes", "no", "not_sure", "explanation", or "unknown".
+ *
+ * @param {string} text
+ * @returns {"yes" | "no" | "not_sure" | "explanation" | "unknown"}
+ */
+export function parseAnswer(text) {
+  const clean = normalize(text);
+  if (!clean) return "unknown";
+
+  if (NOT_SURE_RE.test(clean)) {
+    return "not_sure";
+  }
+
+  const yn = parseYesNo(clean);
+  if (yn === "yes" || yn === "no") {
+    return yn;
+  }
+
+  const tokens = clean.split(" ");
+  if (tokens.length >= 2) {
+    return "explanation";
+  }
+
   return "unknown";
 }

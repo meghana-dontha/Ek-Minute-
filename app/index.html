@@ -144,6 +144,28 @@
                     <span id="no-sub" class="yn-sub">Nahi / Illai</span>
                   </button>
                 </div>
+                <div id="four-way-extra" class="four-way-extra hidden">
+                  <button id="btn-not-sure" type="button" class="btn btn-not-sure">
+                    <span id="not-sure-main" class="yn-main">NOT SURE</span>
+                    <span id="not-sure-sub" class="yn-sub">Pata nahi / Theriyala</span>
+                  </button>
+                  <button id="explain-toggle-btn" type="button" class="btn-text-link explain-toggle-btn">
+                    Or explain briefly
+                  </button>
+                  <form id="explain-form" class="explain-form hidden">
+                    <label class="sr-only" for="explain-input">Explain briefly</label>
+                    <input
+                      id="explain-input"
+                      type="text"
+                      class="input-control explain-input"
+                      placeholder="Type a short reply (never enter OTP or PIN)"
+                      autocomplete="off"
+                    >
+                    <button id="explain-submit-btn" type="submit" class="btn btn-secondary">
+                      Send reply
+                    </button>
+                  </form>
+                </div>
               </div>
 
               <div id="retry-actions" class="retry-actions hidden">
@@ -176,6 +198,11 @@
                 <div id="verdict-reasons-box" class="verdict-reasons hidden">
                   <p id="reasons-title" class="reasons-title">Why Ek Minute highlighted this</p>
                   <ul id="verdict-reasons-list" class="reasons-list"></ul>
+                </div>
+
+                <div id="verdict-steps-box" class="verdict-reasons hidden">
+                  <p id="verdict-steps-title" class="reasons-title">What to do next</p>
+                  <ul id="verdict-steps-list" class="reasons-list"></ul>
                 </div>
 
                 <div class="verdict-actions">

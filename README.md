@@ -11,28 +11,29 @@ A voice-first digital safety companion ("pause button") for older adults in Indi
 Scam callers impersonating police, CBI, ED, customs, or bank officials pressure older adults with fake "digital arrest" threats, frozen-account warnings, secrecy demands (*"don't hang up, don't tell anyone"*), and urgent requests for money, UPI transfers, or OTPs. Panicking under pressure, victims rarely pause to type or read complex menus.
 
 **Ek Minute** gives an older person one calm 60-second check before acting:
-1. Tap one giant microphone button and describe what the caller said in **Hindi, Tamil, or English** (including mixed speech like *"OTP bata do"* or *"Police phone pannanga"*).
-2. Ek Minute transcribes what it heard, scores five warning categories, and asks up to **3 short Yes/No questions out loud** (skipping categories already detected).
-3. It speaks and shows a high-contrast **Red**, **Amber**, or **Green** warning with clear reasons (*"Why did Ek Minute flag this?"*), a one-tap **`tel:1930`** National Cyber Crime Helpline link, and a **Tell my family** screen with a pre-filled WhatsApp message (never auto-sent).
+1. Tap one giant microphone button and describe what happened in **English (`en-IN`), Hindi (`hi-IN`), or Tamil (`ta-IN`)** (including mixed speech like *"OTP bata do"* or *"Police phone pannanga"*).
+2. Ek Minute extracts structured incident details (`incident.js`), scores five warning categories plus contextual QR/negation checks (`rules.js`), and asks up to **3 contextual follow-up questions** (`questions.js`) supporting **Yes / No / Not sure / Brief explanation** replies.
+3. It speaks and displays a high-contrast **Red**, **Amber**, or **Green** verdict with personalised next steps (`guidance.js`), immediate **1930** and bank guidance when money/OTP/remote access is already compromised, and a **Tell my family** panel with a pre-filled WhatsApp message (never auto-sent).
 
 ---
 
 ## Main Features
 
-- **5 Accessible Screens (`>= 24px` text, `>= 64px` tap targets, reduced-motion aware):**
-  - **Screen A — Welcome & Onboarding:** Language picker (`hi-IN`, `ta-IN`, `en-IN`), optional trusted family contact, **Skip for Now**, and clear privacy notice.
-  - **Screen B — Home Dashboard:** Time-of-day greeting, giant circular **Tap and Speak** microphone button, **Try an Example (Scam)**, **Try Harmless Example**, **How Ek Minute works**, and safety reminder.
-  - **Screen C — Voice Conversation:** Pulsing mic + waveform indicator, live transcript, `Question X of Y` progress, large bilingual Yes/No buttons (`Haan / Aama`, `Nahi / Illai`), and retry/tap-mode recovery.
-  - **Screen D — Risk Assessment & Verdict:** Distinct Red / Amber / Green screens with spoken explanation, category breakdown (*"Why did Ek Minute flag this?"*), `tel:1930` CTA, and **Tell my family**.
-  - **Screen E — Trusted Family Notification:** Shows saved contact (with phone validation), **Open WhatsApp** click-to-chat link (user confirms Send), **Copy message** fallback, and **Return home**.
-- **Voice-First + Full Tap-Only Fallback (`TAP_ONLY`):** Automatically falls back to 3 large Yes/No tap buttons when mic permission is denied, offline, unsupported by the browser, missing a TTS voice, or after 2 failed speech attempts.
-- **No-Mic Demo Mode (`Try an Example`):** Runs the exact same rules scorer and `flow.js` state machine with injected sample transcripts for both a scam call (**Red**) and a harmless bank SMS (**Green**).
+- **Accessible Voice-First Interface (4 Card Panels + Guided Sections, `>= 24px` prompts, `>= 58px` tap targets, reduced-motion aware):**
+  - **Voice Card (Idle & Active):** Language picker (`hi-IN`, `ta-IN`, `en-IN`), giant **Tap and tell us what happened** mic button, **Try an example**, **Try a harmless call**, live transcript, `Question X of up to Y` progress, **YES / NO / NOT SURE / Or explain briefly** controls, and retry/tap-mode recovery.
+  - **Verdict Panel:** Distinct Red / Amber / Green cards with personalised **What to do next** steps, **Why Ek Minute highlighted this**, `tel:1930` CTA, and **Tell my family**.
+  - **Trusted Contact & Family Panel:** Optional saved contact in local browser storage, phone validation, **Open WhatsApp** click-to-chat link (user confirms Send), and **Copy message** fallback.
+- **Contextual Incident Understanding & Already-Taken-Action Protection:**
+  - Detects QR-code payment/collect scams in English, Hindi, and Tamil while avoiding false positives on harmless QR scans (such as restaurant menus) and negated safety advice (such as *"My bank told me never to share my OTP"*).
+  - Detects already-taken actions (shared OTP/credentials, transferred money, approved UPI, installed suspicious app, shared screen/remote access, clicked link, shared documents) and surfaces urgent **1930** + bank guidance immediately without asking for actual OTPs, PINs, or passwords.
+- **Voice-First + Full Tap-Only Fallback (`TAP_ONLY`):** Automatically switches to tap controls when mic permission is denied, offline, unsupported by the browser, missing a TTS voice, or after 2 failed speech attempts.
+- **No-Mic Demo Mode (`Try an Example`):** Runs the `flow.js` state machine with injected sample transcripts for both a scam call (**Red**) and a harmless bank SMS (**Green**).
 
 ---
 
 ## Technologies Used
 
-- **Frontend & Logic:** Plain HTML5, CSS3, Vanilla JavaScript (ES Modules) — zero frameworks, zero build tools, zero npm runtime dependencies.
+- **Frontend & Logic:** Plain HTML5, CSS3, Vanilla JavaScript (ES Modules) — zero frameworks, zero build tools, zero npm runtime dependencies, no external LLM, and no external database.
 - **Speech I/O:** Browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition` and `speechSynthesis`) isolated in `app/js/speech.js`.
 - **Testing:** Node.js built-in test runner (`node --test`).
 - **Containerization:** Nginx (`nginx:alpine`) via Docker & Docker Compose.
@@ -45,18 +46,20 @@ Scam callers impersonating police, CBI, ED, customs, or bank officials pressure 
 User speaks ──► speech.js (SpeechRecognition, waits for active TTS to finish first)
                     │
                     ▼
-               rules.js (Unicode NFC + lowercase + variant map + keyword/fuzzy scorer)
+               incident.js + rules.js (caller role, channel, QR/negation context, already-taken actions, 5-category scorer)
                     │
                     ▼
-               flow.js (Single state machine: HOME → PROMPTING → LISTENING
-                        → CONFIRMING → ASKING → VERDICT / TAP_ONLY)
+               questions.js (8 question IDs, composeContextualQuestion in en/hi/ta, max 3 questions, 4-way answers)
                     │
                     ▼
-               main.js (Renders Screens A–E, tel:1930, WhatsApp click-to-chat, ?debug=1)
+               guidance.js + flow.js (immediate urgent actions, early stop, Red/Amber/Green personalised steps)
+                    │
+                    ▼
+               main.js (Renders UI panels, tel:1930, WhatsApp click-to-chat, ?debug=1)
 ```
 
 - **Five Warning Categories (1 point max each):** `authority`, `threat`, `money`, `secrecy`, `urgency`.
-- **Verdict Rules:** `red` = 3+ categories OR (`secrecy` + `money`); `amber` = 2 categories; `green` = 0 or 1 category.
+- **Verdict Rules:** `red` = 3+ categories OR (`secrecy` + `money`) OR high-urgency action already taken (transferred money, approved UPI, shared OTP/credentials, remote access/screen share/suspicious app); `amber` = 2 categories (or suspicious link clicked / suspicious QR context); `green` = 0 or 1 category.
 
 ---
 
@@ -65,19 +68,24 @@ User speaks ──► speech.js (SpeechRecognition, waits for active TTS to fini
 ```text
 Ek-Minute-/
 ├── app/
-│   ├── index.html          # Five screens (Setup, Home, Conversation, Verdict, Family)
+│   ├── index.html          # Main desktop/mobile responsive UI
+│   ├── speech-test.html    # Standalone Web Speech diagnostic page
 │   ├── style.css           # Warm cream, deep navy, violet-indigo theme + Red/Amber/Green verdicts
 │   ├── data/
 │   │   └── keywords.json   # Multilingual keywords (en, hi, ta; native + romanised)
 │   └── js/
 │       ├── strings.js      # Localized UI & spoken text (hi-IN, ta-IN, en-IN)
-│       ├── rules.js        # Pure scorer: createScorer(), levelFor(), parseYesNo(), normalize()
+│       ├── rules.js        # Pure scorer: createScorer(), levelFor(), parseYesNo(), parseAnswer(), normalize()
+│       ├── incident.js     # Structured incident extraction, QR context, negation & already-taken-action detection
+│       ├── questions.js    # 8 question IDs, composeContextualQuestion(), adaptive selection & 4-way answer updates
+│       ├── guidance.js     # Personalised action-aware guidance builder (en-IN, hi-IN, ta-IN)
 │       ├── speech.js       # Browser speech wrapper: isSupported(), hasVoice(), speak(), transcribe(), abortAll()
 │       ├── flow.js         # Central state machine, session guard, timeouts, tap-only fallbacks
-│       └── main.js         # Bootstrap, localStorage settings, Screen A–E rendering, error handlers
+│       └── main.js         # Bootstrap, localStorage settings, DOM rendering, error handlers
 ├── tests/
 │   ├── rules.test.js       # 21 unit tests for rules.js & keywords.json
-│   └── flow.test.js        # 8 unit/integration tests for flow.js state machine
+│   ├── flow.test.js        # 8 unit/integration tests for flow.js state machine
+│   └── scenarios.test.js   # 16 end-to-end scenario, QR, action, regression, and multilingual tests
 ├── Dockerfile              # Nginx static container serving /app
 ├── docker-compose.yml      # Maps port 8080:80
 ├── .env.example            # No keys required (APP_NOTE=none)
@@ -90,7 +98,7 @@ Ek-Minute-/
 
 ## How to Run
 
-No `.env` file, API keys, database, or backend server is required.
+No API keys or .env file are required to launch the current prototype.
 
 ### 1. Run Locally (Static Server)
 
@@ -111,7 +119,7 @@ Open **http://localhost:8000** in **Google Chrome**.
 docker compose up --build
 ```
 
-Open **http://localhost:8080** in **Google Chrome**. Starts with no `.env` file or secret keys.
+Open **http://localhost:8080** in **Google Chrome**. No `.env` file or secret API keys are needed.
 
 ### 3. Run Automated Tests
 
@@ -121,35 +129,47 @@ Requires Node.js 18+ (no `npm install` needed):
 npm test
 ```
 
+Or run the Node test runner directly:
+
+```bash
+node --test tests/rules.test.js tests/flow.test.js tests/scenarios.test.js
+```
+
+---
+
+## Environment Variables & Third-Party Dependencies
+
+- **No API keys or `.env` file are required to launch the current prototype.** `.env.example` contains only `APP_NOTE=none` and zero secrets.
+- **Third-party dependencies:** Zero npm runtime packages (`package.json` has no `dependencies` or `devDependencies`).
+- **Runtime services:** Browser Web Speech API (`SpeechRecognition` / `speechSynthesis`) for optional voice I/O, and optional user-initiated `https://wa.me/` WhatsApp links or `tel:1930` dialer links.
+
 ---
 
 ## Demo Instructions (For Judges)
 
-1. On **Screen A (Welcome)**, pick **Hindi**, **Tamil**, or **English**, optionally add a family contact, and click **Save and Continue** (or **Skip for Now**).
-2. On **Screen B (Home)**:
-   - With a microphone: click **Tap and Speak**, allow microphone access, and say *"Koi police se bol raha hai, mere Aadhaar pe case hai, kisi ko mat batana"* → **Red Verdict**.
-   - Without a microphone: click **Try an Example (Scam)** → watches the live state machine score the sample and end in **Red**; click **Try Harmless Example** → ends in **Green**.
-3. On **Screen D (Verdict)**, inspect **"Why did Ek Minute flag this?"**, test **Call 1930**, or click **Tell my family** to preview **Open WhatsApp** and **Copy message**.
+1. Pick **Hindi**, **Tamil**, or **English** from the language pills or header selector, and optionally save a trusted family contact below.
+2. On the voice card:
+   - With a microphone: click **Tap and tell us what happened**, allow microphone access, and describe a call naturally (e.g., *"My bank called and said my KYC expires tonight. They sent me a link."* or *"Koi police se bol raha hai, mere Aadhaar pe case hai, kisi ko mat batana"*).
+   - Without a microphone: click **Try an example** (scam call → **Red**) or **Try a harmless call** (**Green**).
+3. On the **Verdict** panel, inspect **Why Ek Minute highlighted this**, **What to do next**, **Call 1930**, or **Tell my family** to preview **Open WhatsApp** and **Copy message**.
 4. Append **`?debug=1`** to the URL (`http://localhost:8000/?debug=1`) to view the current state and last speech reason at the bottom.
 
 ---
 
 ## Required Browser Permissions, Supported Languages & Privacy
 
-- **Permissions:** Requires **Microphone** permission in Chrome for voice input. If denied or unavailable, the app switches cleanly to **tap-only mode**.
-- **Languages:** Hindi (`hi-IN`), Tamil (`ta-IN`), and English (`en-IN`). All Hindi and Tamil UI strings (`NEEDS NATIVE-SPEAKER REVIEW`) and keyword lists (`"needsReview": true`) should be reviewed by fluent speakers before production use.
+- **Permissions:** Requires **Microphone** permission in Chrome for voice input. If denied or unavailable, Ek Minute switches cleanly to **tap-only mode**.
+- **Languages:** English (`en-IN`), Hindi (`hi-IN`), and Tamil (`ta-IN`). Hindi and Tamil UI strings (`NEEDS NATIVE-SPEAKER REVIEW`) and keyword lists (`"needsReview": true`) should be reviewed by fluent speakers before production use.
 - **Privacy:**
-  - Only your selected language and optional trusted contact (`name`, `phone`) are saved locally in `localStorage`.
-  - Transcripts exist only in memory during a session and are cleared on **Start over**, **Back**, or **2 minutes after the verdict**.
-  - No audio recordings are saved, and WhatsApp messages are never sent silently.
-  - **Online processing note:** Browser `SpeechRecognition` typically sends spoken audio to the browser vendor's online speech service.
+  - Only `ek_minute_lang` and `ek_minute_contact` (`name`, `phone`) are stored in browser `localStorage`.
+  - Incident and example transcripts exist only in memory during a session and are cleared on **Stop & reset**, **Start over**, or **2 minutes after the verdict**.
+  - No audio recordings are stored, and WhatsApp messages are never sent silently.
 
 ---
 
-## Known Limitations
+## Browser Speech Limitations & Known Scope
 
-- **Transparent rule scorer, not an AI classifier:** `app/js/rules.js` detects predefined warning categories and keywords. It cannot verify whether an unknown caller is genuinely fraudulent. **A Green verdict never claims a call is safe.**
-- **Requires Chrome/Chromium + internet for voice recognition:** Firefox and offline browsers automatically fall back to **tap-only mode**.
-- **Device-dependent TTS voices:** Availability and naturalness of `hi-IN` and `ta-IN` `speechSynthesis` voices vary across Windows, macOS, and Android devices. If no matching voice exists, Ek Minute switches cleanly to on-screen text and tap-only mode.
-- **Desktop `tel:1930` links:** Dialing `1930` from desktop browsers requires a linked calling application; on mobile phones it opens the dialer directly.
-- **Out of scope:** Live call interception, WhatsApp voice-note ingestion, and automated cybercrime complaint filing.
+- **Browser compatibility & online recognition:** The speech system uses browser `SpeechRecognition` and `speechSynthesis`. Compatibility varies by browser; Chrome speech recognition typically relies on an online recognition backend and requires internet connectivity. **The speech system does not work fully offline.**
+- **Accents & device voices:** Regional Indian accents and device-installed `hi-IN` / `ta-IN` TTS voice availability affect accuracy and spoken playback. Tap-based interaction (`YES` / `NO` / `NOT SURE` / short typed explanation) remains available whenever speech fails or is unavailable.
+- **Transparent local rules, not generative AI:** `rules.js`, `incident.js`, `questions.js`, and `guidance.js` use deterministic local JavaScript templates and rules—not an LLM. **A Green verdict never guarantees a call is safe.**
+- **Out of scope:** Live call interception, WhatsApp voice-note ingestion, automated cybercrime complaint filing, and guaranteed money recovery.

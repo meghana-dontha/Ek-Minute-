@@ -73,7 +73,11 @@
       "frozen",
       "suspended",
       "penalty",
-      "jail"
+      "jail",
+      "threat",
+      "threaten",
+      "threatened",
+      "threatening"
     ],
     "hi": {
       "needsReview": true,
@@ -132,7 +136,14 @@
       "send money",
       "pay",
       "payment",
-      "cvv"
+      "cvv",
+      "collect request",
+      "approve payment",
+      "scan qr to receive",
+      "demanded money",
+      "demand money",
+      "asked for money",
+      "asking for money"
     ],
     "hi": {
       "needsReview": true,
@@ -147,13 +158,16 @@
         "पिन",
         "एनीडेस्क",
         "सुरक्षित खाता",
+        "पैसे पाने के लिए क्यूआर",
+        "पैसे मिलने के लिए स्कैन",
         "paise bhejo",
         "paise",
         "paisa",
         "rupaye",
         "bhejo",
         "bhejna",
-        "khata number"
+        "khata number",
+        "paise milne ke liye qr"
       ]
     },
     "ta": {
@@ -168,11 +182,14 @@
         "பின்",
         "எனிடெஸ்க்",
         "பாதுகாப்பான கணக்கு",
+        "பணம் பெற க்யூஆர்",
+        "பணம் வர ஸ்கேன்",
         "panam anuppunga",
         "panam",
         "anuppunga",
         "anuppu",
-        "kasu"
+        "kasu",
+        "panam vara qr"
       ]
     }
   },
@@ -180,6 +197,8 @@
     "en": [
       "don't tell anyone",
       "don't tell family",
+      "not to tell anyone",
+      "not to tell family",
       "tell no one",
       "stay on video call",
       "stay on call",

@@ -702,6 +702,44 @@ textarea:focus-visible {
   background: #E5E2DA;
 }
 
+.four-way-extra {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-not-sure {
+  width: 100%;
+  min-height: 58px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  background: var(--canvas);
+  color: var(--ink);
+  border-color: var(--border);
+}
+
+.btn-not-sure:hover {
+  background: var(--surface-subtle);
+}
+
+.explain-toggle-btn {
+  align-self: flex-start;
+  font-size: 16px;
+}
+
+.explain-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.explain-input {
+  min-height: 48px;
+  font-size: 17px;
+}
+
 .btn-simulated-pick {
   outline: 3px solid var(--caution-amber);
   outline-offset: 2px;

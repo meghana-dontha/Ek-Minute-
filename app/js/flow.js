@@ -1,8 +1,17 @@
-import { levelFor, normalize, parseYesNo } from "./rules.js";
+import { levelFor, normalize, parseYesNo, parseAnswer } from "./rules.js";
+import { extractIncident } from "./incident.js";
+import {
+  composeContextualQuestion,
+  buildAdaptiveQuestionPlan,
+  selectNextQuestionId,
+  applyQuestionAnswer,
+  MAX_ADAPTIVE_QUESTIONS
+} from "./questions.js";
+import { composeGuidance } from "./guidance.js";
 import { getStrings } from "./strings.js";
 import { isSupported, hasVoice, speak, transcribe, abortAll } from "./speech.js";
 
-export { parseYesNo };
+export { parseYesNo, parseAnswer };
 
 /**
  * Tunable timing and confidence constants.
@@ -179,6 +188,7 @@ export function createFlowController(ui) {
     transcribeFn,
     isExample = false,
     exampleAnswer = "yes",
+    showFourWay = false,
     notice = null
   }) {
     const s = getStrings(lang);
@@ -190,6 +200,7 @@ export function createFlowController(ui) {
       statusText: allowVoice ? s.statusAsking : s.statusTapOnly,
       listening: false,
       showButtons: true,
+      showFourWay,
       showRetryActions: false,
       notice,
       isExample
@@ -205,6 +216,7 @@ export function createFlowController(ui) {
         statusText: s.statusAnalysing,
         listening: false,
         showButtons: true,
+        showFourWay,
         showRetryActions: false,
         highlightChoice: exampleAnswer,
         notice,
@@ -222,19 +234,20 @@ export function createFlowController(ui) {
     const voicePromise = (async () => {
       await speakFn(questionText, lang, SPEECH_RATE);
       if (resolved || !isCurrent(id) || !allowVoice) {
-      if (!resolved && isCurrent(id)) {
-        go(stateName, {
-          questionText,
-          questionIndex,
-          questionTotal,
-          statusText: s.statusTapOnly,
-          listening: false,
-          showButtons: true,
-          showRetryActions: false,
-          notice,
-          isExample
-        });
-      }
+        if (!resolved && isCurrent(id)) {
+          go(stateName, {
+            questionText,
+            questionIndex,
+            questionTotal,
+            statusText: s.statusTapOnly,
+            listening: false,
+            showButtons: true,
+            showFourWay,
+            showRetryActions: false,
+            notice,
+            isExample
+          });
+        }
         return null;
       }
 
@@ -248,6 +261,7 @@ export function createFlowController(ui) {
           statusText: s.statusListening,
           listening: true,
           showButtons: true,
+          showFourWay,
           showRetryActions: false,
           notice,
           isExample
@@ -276,6 +290,7 @@ export function createFlowController(ui) {
             statusText: s.statusTapOnly,
             listening: false,
             showButtons: true,
+            showFourWay,
             showRetryActions: false,
             notice: s.tapOnlyNotice,
             isExample
@@ -283,9 +298,19 @@ export function createFlowController(ui) {
           return null;
         }
 
-        const parsed = parseYesNo(res.text);
-        if (parsed === "yes" || parsed === "no") {
-          return parsed;
+        if (showFourWay) {
+          const parsed = parseAnswer(res.text);
+          if (parsed === "yes" || parsed === "no" || parsed === "not_sure") {
+            return parsed;
+          }
+          if (parsed === "explanation") {
+            return { kind: "explanation", text: res.text.trim() };
+          }
+        } else {
+          const parsed = parseYesNo(res.text);
+          if (parsed === "yes" || parsed === "no") {
+            return parsed;
+          }
         }
 
         // First unclear voice reply: ask once more; second time: stay buttons-only.
@@ -302,6 +327,7 @@ export function createFlowController(ui) {
         statusText: s.statusTapOnly,
         listening: false,
         showButtons: true,
+        showFourWay,
         showRetryActions: false,
         notice,
         isExample
@@ -323,32 +349,40 @@ export function createFlowController(ui) {
   }
 
   /**
-   * Run TAP_ONLY mode: 3 questions with big Yes/No buttons (spoken if voice exists).
+   * Run TAP_ONLY mode: up to 3 contextual questions with tap buttons (spoken if voice exists).
    */
   async function runTapOnly({
     id,
     lang,
     initialCategories = [],
+    initialIncident = null,
     notice = null,
     speakFn = speak
   }) {
     const s = getStrings(lang);
-    const categories = [...initialCategories];
-    const remaining = getRemainingQuestionKeys(categories);
+    let categories = [...initialCategories];
+    let incident = initialIncident || extractIncident("");
+    const askedIds = [];
 
-    for (let i = 0; i < remaining.length; i += 1) {
-      const key = remaining[i];
-      if (!isCurrent(id)) return;
-      const questionText = s.questions[key];
+    while (askedIds.length < MAX_ADAPTIVE_QUESTIONS) {
+      const plan = buildAdaptiveQuestionPlan({ incident, categories, askedIds });
+      const key = plan[0];
+      if (!key || !isCurrent(id)) break;
+
+      const questionText = incident.rawText
+        ? composeContextualQuestion(incident, key, lang)
+        : s.questions[key] || composeContextualQuestion(incident, key, lang);
+      const questionTotal = Math.min(MAX_ADAPTIVE_QUESTIONS, askedIds.length + plan.length);
 
       const tapPromise = waitForTap(id);
       go(STATES.TAP_ONLY, {
         questionText,
-        questionIndex: i + 1,
-        questionTotal: remaining.length,
+        questionIndex: askedIds.length + 1,
+        questionTotal,
         statusText: s.statusTapOnly,
         listening: false,
         showButtons: true,
+        showFourWay: true,
         showRetryActions: false,
         notice
       });
@@ -360,12 +394,22 @@ export function createFlowController(ui) {
 
       if (!isCurrent(id) || !answer) return;
 
-      if (answer === "yes" && !categories.includes(key)) {
-        categories.push(key);
-      }
+      const isObj = typeof answer === "object" && answer !== null;
+      const applied = applyQuestionAnswer({
+        questionId: key,
+        answer: isObj ? answer.kind : answer,
+        rawAnswerText: isObj ? answer.text : "",
+        categories,
+        incident,
+        scoreText: ui.scoreText
+      });
 
-      if (levelFor(categories) === "red") {
-        await finishVerdict({ id, lang, level: "red", categories, speakFn });
+      categories = applied.categories;
+      incident = applied.incident;
+      askedIds.push(key);
+
+      if (incident.hasImmediateUrgency || levelFor(categories) === "red") {
+        await finishVerdict({ id, lang, level: "red", categories, incident, speakFn });
         return;
       }
     }
@@ -375,6 +419,7 @@ export function createFlowController(ui) {
       lang,
       level: levelFor(categories),
       categories,
+      incident,
       speakFn
     });
   }
@@ -384,20 +429,31 @@ export function createFlowController(ui) {
     lang,
     level,
     categories = [],
+    incident = {},
     speakFn = speak,
     isExample = false
   }) {
     if (!isCurrent(id)) return;
     const s = getStrings(lang);
-    go(STATES.VERDICT, {
+    const guidance = composeGuidance({
+      incident,
       level,
       categories,
+      strings: s,
+      language: lang
+    });
+
+    go(STATES.VERDICT, {
+      level: guidance.level,
+      categories,
+      incident,
+      guidance,
       isExample,
-      reason: `verdict:${level}`
+      reason: `verdict:${guidance.level}`
     });
     scheduleTranscriptClear();
 
-    const msg = s.verdicts[level]?.message || s.verdicts.amber.message;
+    const msg = guidance.message || s.verdicts[guidance.level]?.message || s.verdicts.amber.message;
     await speakFn(msg, lang, SPEECH_RATE);
   }
 
@@ -576,53 +632,96 @@ export function createFlowController(ui) {
       await delay(isExample ? 250 : 350);
       if (!isCurrent(id)) return;
 
-      // Score transcript; red jumps straight to VERDICT
+      // Extract incident & score transcript; immediate urgency or red jumps straight to VERDICT
+      let incident = extractIncident(confirmedText);
       const initialScore = ui.scoreText(confirmedText);
-      if (initialScore.level === "red") {
+      let categories = [...(initialScore.categories || [])];
+
+      if (incident.hasImmediateUrgency || initialScore.level === "red") {
         await finishVerdict({
           id,
           lang,
           level: "red",
-          categories: initialScore.categories,
+          categories,
+          incident,
           speakFn,
           isExample
         });
         return;
       }
 
-      // 4. ASKING remaining follow-up questions in order
-      const categories = [...initialScore.categories];
-      const remaining = getRemainingQuestionKeys(categories);
+      const hasRiskCategories = categories.some((cat) => cat !== "authority");
+      if (
+        (incident.isNegatedAdvice &&
+          !hasRiskCategories &&
+          incident.requestedActions.length === 0 &&
+          incident.alreadyTakenActions.length === 0) ||
+        (incident.isBenignQr &&
+          categories.length === 0 &&
+          incident.requestedActions.length === 0 &&
+          incident.alreadyTakenActions.length === 0)
+      ) {
+        await finishVerdict({
+          id,
+          lang,
+          level: "green",
+          categories: [],
+          incident,
+          speakFn,
+          isExample
+        });
+        return;
+      }
 
-      for (let i = 0; i < remaining.length; i += 1) {
-        const key = remaining[i];
-        if (!isCurrent(id)) return;
+      // 4. ASKING contextual adaptive follow-up questions (max 3, no repeats, early stop)
+      const askedIds = [];
+
+      while (askedIds.length < MAX_ADAPTIVE_QUESTIONS) {
+        const plan = buildAdaptiveQuestionPlan({ incident, categories, askedIds });
+        const key = selectNextQuestionId({ incident, categories, askedIds });
+        if (!key || !isCurrent(id)) break;
+
+        const questionText = composeContextualQuestion(incident, key, lang);
+        const questionTotal = Math.min(MAX_ADAPTIVE_QUESTIONS, askedIds.length + plan.length);
+
         const answer = await promptYesNo({
           id,
           lang,
-          questionText: s.questions[key],
-          questionIndex: i + 1,
-          questionTotal: remaining.length,
+          questionText,
+          questionIndex: askedIds.length + 1,
+          questionTotal,
           stateName: STATES.ASKING,
           allowVoice: !isExample,
           speakFn,
           transcribeFn,
           isExample,
-          exampleAnswer
+          exampleAnswer,
+          showFourWay: !isExample
         });
 
         if (!isCurrent(id) || !answer) return;
 
-        if (answer === "yes" && !categories.includes(key)) {
-          categories.push(key);
-        }
+        const isObj = typeof answer === "object" && answer !== null;
+        const applied = applyQuestionAnswer({
+          questionId: key,
+          answer: isObj ? answer.kind : answer,
+          rawAnswerText: isObj ? answer.text : "",
+          categories,
+          incident,
+          scoreText: ui.scoreText
+        });
 
-        if (levelFor(categories) === "red") {
+        categories = applied.categories;
+        incident = applied.incident;
+        askedIds.push(key);
+
+        if (incident.hasImmediateUrgency || levelFor(categories) === "red") {
           await finishVerdict({
             id,
             lang,
             level: "red",
             categories,
+            incident,
             speakFn,
             isExample
           });
@@ -635,6 +734,7 @@ export function createFlowController(ui) {
         lang,
         level: levelFor(categories),
         categories,
+        incident,
         speakFn,
         isExample
       });

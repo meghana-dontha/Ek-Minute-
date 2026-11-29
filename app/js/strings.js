@@ -54,6 +54,12 @@ export const STRINGS = {
     yesBtnSub: "Haan / Aama",
     noBtnMain: "NO",
     noBtnSub: "Nahi / Illai",
+    notSureBtnMain: "NOT SURE",
+    notSureBtnSub: "Pata nahi / Theriyala",
+    explainToggleBtn: "Or explain briefly",
+    explainPlaceholder: "Type a short reply (never enter OTP or PIN)",
+    explainSubmitBtn: "Send reply",
+    stepsNextTitle: "What to do next",
     cancelBtn: "Stop & reset",
 
     // Follow-up questions (asked one at a time, skipping detected categories)
@@ -238,6 +244,12 @@ export const STRINGS = {
     yesBtnSub: "Yes",
     noBtnMain: "नहीं",
     noBtnSub: "No",
+    notSureBtnMain: "पता नहीं",
+    notSureBtnSub: "Not sure",
+    explainToggleBtn: "या संक्षेप में बताएँ",
+    explainPlaceholder: "संक्षेप में लिखें (कभी ओटीपी या पिन न लिखें)",
+    explainSubmitBtn: "जवाब भेजें",
+    stepsNextTitle: "आगे क्या करें",
     cancelBtn: "रोकें और रीसेट करें", // NEEDS NATIVE-SPEAKER REVIEW
 
     questions: {
@@ -400,6 +412,12 @@ export const STRINGS = {
     yesBtnSub: "Yes",
     noBtnMain: "இல்லை",
     noBtnSub: "No",
+    notSureBtnMain: "தெரியவில்லை",
+    notSureBtnSub: "Not sure",
+    explainToggleBtn: "அல்லது சுருக்கமாகச் சொல்லுங்கள்",
+    explainPlaceholder: "சுருக்கமாக எழுதவும் (OTP/PIN எழுத வேண்டாம்)",
+    explainSubmitBtn: "பதில் அனுப்பு",
+    stepsNextTitle: "அடுத்து என்ன செய்ய வேண்டும்",
     cancelBtn: "நிறுத்தி மீட்டமை", // NEEDS NATIVE-SPEAKER REVIEW
 
     questions: {
