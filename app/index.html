@@ -25,6 +25,8 @@
 
       <nav class="header-nav" aria-label="Primary navigation">
         <a id="nav-how" href="#how-it-works" class="nav-link">How it works</a>
+        <a id="nav-radar" href="#scam-radar-section" class="nav-link">Scam Map &amp; News</a>
+        <a id="nav-cases" href="#cases-db-section" class="nav-link">WhatsApp &amp; Cases</a>
         <a id="nav-practice" href="#practice-section" class="nav-link">Practice &amp; tips</a>
         <a id="nav-privacy" href="#privacy-footer" class="nav-link">Your privacy</a>
         <a id="nav-trusted" href="#trusted-contact" class="nav-link">Trusted contact</a>
@@ -71,6 +73,9 @@
             <button id="try-harmless-btn" type="button" class="demo-chip demo-chip-calm">
               Try a harmless call
             </button>
+            <a href="#cases-db-section" class="demo-chip">
+              Upload WhatsApp chat (.txt)
+            </a>
           </div>
         </div>
 
@@ -466,6 +471,167 @@
             </p>
           </div>
           <div id="tips-grid" class="tips-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INDIA CHOROPLETH SCAM MAP SECTION -->
+    <section id="scam-radar-section" class="radar-section">
+      <div class="container">
+
+        <!-- Section header -->
+        <div class="choropleth-header">
+          <div class="choropleth-header-left">
+            <p class="eyebrow">🗺️ INDIA SCAM INTENSITY MAP · LIVE DATA</p>
+            <h2 class="section-title">India Scam Alert Map</h2>
+            <p id="radar-updated-label" class="section-subcopy">
+              Click any state to explore scam trends, top fraud types, weekly reports, and safety tips.
+            </p>
+          </div>
+          <!-- Stat cards -->
+          <div id="map-stat-cards" class="map-stat-cards" aria-label="Summary statistics"></div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="choropleth-filter-bar">
+          <div class="state-filter-chips" role="group" aria-label="Filter states by risk level">
+            <button type="button" class="filter-chip active" data-risk-filter="all" aria-pressed="true">All States</button>
+            <button type="button" class="filter-chip filter-chip-red" data-risk-filter="high" aria-pressed="false">🔴 High Risk</button>
+            <button type="button" class="filter-chip filter-chip-amber" data-risk-filter="medium" aria-pressed="false">🟡 Moderate</button>
+            <button type="button" class="filter-chip filter-chip-green" data-risk-filter="low" aria-pressed="false">🟢 Low Risk</button>
+          </div>
+          <div class="state-search-wrap">
+            <input type="search" id="state-search" class="state-search-input" placeholder="🔍 Search state…" aria-label="Search states by name" autocomplete="off">
+          </div>
+        </div>
+
+        <!-- Main map + detail panel row -->
+        <div class="choropleth-main-row">
+
+          <!-- Left: SVG Choropleth Map -->
+          <div class="choropleth-map-wrap">
+            <svg id="india-choropleth-map"
+              class="india-choropleth-map"
+              viewBox="0 0 500 580"
+              role="img"
+              aria-label="Interactive India scam intensity choropleth map — click a state to see details">
+              <defs>
+                <linearGradient id="oceanGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#eef2ff" />
+                  <stop offset="100%" stop-color="#e0e7ff" />
+                </linearGradient>
+                <filter id="stateShadow" x="-5%" y="-5%" width="110%" height="115%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#312e81" flood-opacity="0.08" />
+                </filter>
+              </defs>
+              <!-- Ocean background -->
+              <rect x="0" y="0" width="500" height="580" rx="16" fill="url(#oceanGrad2)" />
+              <!-- States are injected here by alerts.js renderChoropleth() -->
+
+              <!-- Sea labels -->
+              <text x="38" y="390" class="map-sea-label" aria-hidden="true">ARABIAN SEA</text>
+              <text x="340" y="390" class="map-sea-label" aria-hidden="true">BAY OF BENGAL</text>
+              <text x="200" y="555" class="map-sea-label" aria-hidden="true">INDIAN OCEAN</text>
+
+              <!-- Compass -->
+              <g class="map-compass" transform="translate(470, 38)" aria-hidden="true">
+                <circle cx="0" cy="0" r="14" fill="white" fill-opacity="0.7" stroke="#6366f1" stroke-width="1"/>
+                <path d="M0,-9 L3,0 L0,-2 L-3,0 Z" class="compass-north" fill="#ef4444"/>
+                <path d="M0,9 L3,0 L0,2 L-3,0 Z" class="compass-south" fill="#94a3b8"/>
+                <text x="0" y="-17" text-anchor="middle" font-size="8" fill="#312e81" font-weight="700">N</text>
+              </g>
+            </svg>
+
+            <!-- Gradient legend -->
+            <div id="choropleth-legend" class="choropleth-legend" aria-label="Scam intensity colour scale">
+              <span class="legend-label">Scam Intensity</span>
+              <div class="legend-gradient"></div>
+              <div class="legend-ticks">
+                <span>Low</span><span>Moderate</span><span>High</span><span>Extreme</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: State Detail Panel -->
+          <div id="state-detail-panel" class="state-detail-panel hidden" aria-live="polite" aria-label="State scam details">
+            <div class="sdp-placeholder">
+              <span class="sdp-placeholder-icon">👆</span>
+              <p>Click any state on the map to explore its scam intelligence.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- News Feed -->
+        <div class="news-block">
+          <h3 class="news-heading">📰 Latest Scam Bulletins &amp; Advisories</h3>
+          <div id="news-feed" class="news-feed-grid" aria-label="Latest scam news"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- WHATSAPP CHAT FRAUD UPLOAD & PAST CASES DATABASE -->
+    <section id="cases-db-section" class="cases-section">
+      <div class="container">
+        <div class="cases-grid">
+          <!-- Left: Upload / Paste WhatsApp Chat Analyzer -->
+          <div class="wa-analyzer-panel">
+            <p class="eyebrow">WHATSAPP EXPORT &amp; CHAT CHECKER</p>
+            <h2 class="section-title">Check a WhatsApp Chat for Fraud</h2>
+            <p class="section-subcopy">
+              Upload a WhatsApp <strong>.txt</strong> chat export (WhatsApp → More → Export chat → Without media) or paste messages below to detect scam tactics, dangerous links, APKs, and QR/OTP traps.
+            </p>
+
+            <form id="wa-check-form" class="wa-check-form">
+              <label for="wa-file-input" class="wa-upload-dropzone">
+                <span class="wa-upload-title">Choose exported WhatsApp .txt file</span>
+                <span class="wa-upload-sub">Analyzed safely using Ek Minute rules + Gemini AI (if enabled)</span>
+                <input id="wa-file-input" type="file" accept=".txt,text/plain" class="wa-file-input">
+              </label>
+
+              <label class="field-label" for="wa-chat-input">Or paste WhatsApp chat messages here:</label>
+              <textarea id="wa-chat-input" class="input-control wa-chat-input" rows="5"
+                placeholder="30/11/2026, 9:15 pm - +91 98xxx xxxxx: Your KYC is expired. Install update.apk or share OTP..."></textarea>
+
+              <div class="sample-sms-chips">
+                <button id="wa-sample-scam-btn" type="button" class="demo-chip">
+                  Load Sample Fraud Chat
+                </button>
+                <button id="wa-sample-safe-btn" type="button" class="demo-chip demo-chip-calm">
+                  Load Sample Safe Chat
+                </button>
+              </div>
+
+              <button id="wa-analyze-btn" type="submit" class="btn btn-primary">
+                Analyze WhatsApp chat
+              </button>
+            </form>
+
+            <div id="wa-result-card" class="wa-result-card hidden" aria-live="polite"></div>
+          </div>
+
+          <!-- Right: Dummy Database of Previous Chats & Verdict History -->
+          <div class="db-archive-panel">
+            <div class="db-header-row">
+              <div>
+                <p class="eyebrow">DEMO CASE ARCHIVE</p>
+                <h2 class="section-title">Previous Chats Database</h2>
+              </div>
+              <div class="db-header-controls">
+                <span id="cases-db-count" class="db-count-pill">6 cases stored</span>
+                <button id="cases-db-reset-btn" type="button" class="btn-assist">Reset demo DB</button>
+              </div>
+            </div>
+
+            <div class="zone-filter-row" role="group" aria-label="Filter archived chats by verdict">
+              <button type="button" class="filter-chip" data-db-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="filter-chip filter-chip-red" data-db-filter="red" aria-pressed="false">Fraud (Red)</button>
+              <button type="button" class="filter-chip filter-chip-amber" data-db-filter="amber" aria-pressed="false">Caution (Amber)</button>
+              <button type="button" class="filter-chip filter-chip-green" data-db-filter="green" aria-pressed="false">Safe (Green)</button>
+            </div>
+
+            <div id="cases-db-list" class="cases-db-list"></div>
+          </div>
         </div>
       </div>
     </section>

@@ -1,0 +1,187 @@
+{
+  "updatedLabel": "Updated daily from RBI, I4C (1930), TRAI & cyber advisory patterns",
+  "regions": [
+    {
+      "id": "delhi-ncr",
+      "name": "Delhi NCR & Noida",
+      "zone": "north",
+      "risk": "red",
+      "x": 156,
+      "y": 124,
+      "labelAlign": "left",
+      "alertCount": "1,420+ reports/wk",
+      "topScams": ["Electricity / IGL bill .apk", "Fake bank KYC links", "Traffic challan APK"],
+      "advisory": "High surge in WhatsApp messages threatening power disconnection tonight unless an unknown .apk app or payment link is opened."
+    },
+    {
+      "id": "mewat-jamtara",
+      "name": "Bharatpur / Jamtara Hub Watch",
+      "zone": "east",
+      "risk": "red",
+      "x": 266,
+      "y": 188,
+      "labelAlign": "top",
+      "alertCount": "Cross-state syndicate watch",
+      "topScams": ["OLX / Army QR buyer scam", "OTP social engineering", "Remote Screen (AnyDesk)"],
+      "advisory": "Cross-state fraud rings targeting sellers across India with 'scan QR to receive advance' and fake customer-care AnyDesk calls."
+    },
+    {
+      "id": "mumbai-pune",
+      "name": "Mumbai & Pune (MH)",
+      "zone": "west",
+      "risk": "red",
+      "x": 116,
+      "y": 266,
+      "labelAlign": "left",
+      "alertCount": "1,680+ reports/wk",
+      "topScams": ["CBI / FedEx parcel 'digital arrest'", "Stock / IPO VIP WhatsApp groups", "Senior citizen coercion"],
+      "advisory": "High-frequency 'FedEx customs parcel / drugs' calls transferring victims to fake uniformed officers on Skype/WhatsApp video calls."
+    },
+    {
+      "id": "bengaluru",
+      "name": "Bengaluru (KA)",
+      "zone": "south",
+      "risk": "red",
+      "x": 156,
+      "y": 352,
+      "labelAlign": "left",
+      "alertCount": "1,510+ reports/wk",
+      "topScams": ["Telegram prepaid crypto tasks", "Rental deposit UPI QR", "Deepfake voice relative"],
+      "advisory": "Tech & senior households targeted by part-time hotel/YouTube rating tasks that demand increasing 'unlock' deposits after small initial payouts."
+    },
+    {
+      "id": "chennai",
+      "name": "Chennai & Tamil Nadu",
+      "zone": "south",
+      "risk": "red",
+      "x": 205,
+      "y": 366,
+      "labelAlign": "right",
+      "alertCount": "980+ reports/wk",
+      "topScams": ["TRAI 2-hr SIM disconnect IVR", "Fake eSIM/OTP upgrade", "Courier customs threat"],
+      "advisory": "Automated calls claiming mobile number will shut down in 2 hours ('Press 9 for TRAI/Police') to trick victims into sharing eSIM or bank OTPs."
+    },
+    {
+      "id": "hyderabad",
+      "name": "Hyderabad (TG)",
+      "zone": "south",
+      "risk": "amber",
+      "x": 184,
+      "y": 298,
+      "labelAlign": "right",
+      "alertCount": "740+ reports/wk",
+      "topScams": ["Investment mentorship apps", "Digital arrest impersonation", "QR cashback traps"],
+      "advisory": "Fake SEBI-registered trading advisories operating via WhatsApp groups offering unrealistic daily IPO/stock profits."
+    },
+    {
+      "id": "ahmedabad",
+      "name": "Ahmedabad & Surat (GJ)",
+      "zone": "west",
+      "risk": "amber",
+      "x": 92,
+      "y": 202,
+      "labelAlign": "left",
+      "alertCount": "620+ reports/wk",
+      "topScams": ["Tax refund phishing links", "Fake trading apps", "KYC PAN update SMS"],
+      "advisory": "Lookalike bank & income-tax refund SMS links asking users to enter netbanking passwords and ATM PINs."
+    },
+    {
+      "id": "lucknow-jaipur",
+      "name": "Lucknow & Jaipur",
+      "zone": "north",
+      "risk": "amber",
+      "x": 196,
+      "y": 152,
+      "labelAlign": "right",
+      "alertCount": "590+ reports/wk",
+      "topScams": ["PM-Kisan / Govt subsidy APK", "RTO challan WhatsApp APK", "Fake bank manager OTP"],
+      "advisory": "Messages offering government scheme payouts or pending traffic fines via malicious .apk downloads."
+    },
+    {
+      "id": "kolkata",
+      "name": "Kolkata (WB)",
+      "zone": "east",
+      "risk": "amber",
+      "x": 300,
+      "y": 212,
+      "labelAlign": "right",
+      "alertCount": "510+ reports/wk",
+      "topScams": ["Bank reward points expiry", "Lottery / KBC WhatsApp", "Screen-share support"],
+      "advisory": "Fake credit-card reward redemption links and screen-share customer care numbers posted on search engines."
+    },
+    {
+      "id": "kochi-chandigarh",
+      "name": "Kochi & Tier-2 Calm Watch",
+      "zone": "south",
+      "risk": "green",
+      "x": 150,
+      "y": 406,
+      "labelAlign": "left",
+      "alertCount": "Lower spike — Stay alert",
+      "topScams": ["Routine UPI check", "Family emergency call verify"],
+      "advisory": "Fewer automated mass campaigns reported this week, though AI voice-clone family calls can strike anywhere—always call saved numbers first."
+    }
+  ],
+  "news": [
+    {
+      "id": "news-digital-arrest",
+      "severity": "red",
+      "region": "west",
+      "tag": "HIGH ALERT · ALL INDIA / MUMBAI / DELHI",
+      "date": "Latest Advisory",
+      "title": "'Digital Arrest' Video-Call Extortion Targets Retirees",
+      "summary": "Scammers posing as CBI, ED, or Customs officers use fake court backdrops on Skype/WhatsApp video calls, ordering victims not to disconnect or tell family while forcing 'verification' RTGS transfers.",
+      "rule": "No Indian law allows arrest or interrogation over video call. Hang up immediately and dial 1930."
+    },
+    {
+      "id": "news-trai-sim",
+      "severity": "red",
+      "region": "south",
+      "tag": "HIGH ALERT · CHENNAI / SOUTH INDIA",
+      "date": "Latest Advisory",
+      "title": "TRAI 'SIM Block in 2 Hours' IVR + eSIM Hijack",
+      "summary": "Robocalls claim your mobile number is linked to illegal ads and will disconnect in 2 hours unless you press 1/9, then transfer you to fake cyber police or ask for eSIM porting OTPs.",
+      "rule": "TRAI never calls individuals to disconnect numbers or transfer calls to police. Never share an eSIM OTP."
+    },
+    {
+      "id": "news-apk-utility",
+      "severity": "red",
+      "region": "north",
+      "tag": "HIGH ALERT · DELHI NCR / UP / RAJASTHAN",
+      "date": "Latest Advisory",
+      "title": "Malicious 'Electricity Bill & RTO Challan.apk' Wave",
+      "summary": "WhatsApp messages send .apk installers disguised as Parivahan challans or electricity disconnect notices. Once installed, the app secretly reads bank OTP SMS messages.",
+      "rule": "Never install .apk files from WhatsApp or SMS. Uninstall immediately in Airplane mode if tapped."
+    },
+    {
+      "id": "news-ai-voice",
+      "severity": "amber",
+      "region": "south",
+      "tag": "WORLDWIDE PATTERN · WATCH",
+      "date": "Latest Advisory",
+      "title": "AI Voice-Cloned 'Family Accident' Calls From New Numbers",
+      "summary": "Fraudsters clone a few seconds of a relative's voice from social-media videos and call elders from an unknown number claiming an urgent hospital or bail emergency.",
+      "rule": "Hang up calmly and call your relative directly on their regular saved phone number."
+    },
+    {
+      "id": "news-telegram-task",
+      "severity": "red",
+      "region": "south",
+      "tag": "HIGH ALERT · BENGALURU / HYDERABAD",
+      "date": "Latest Advisory",
+      "title": "Telegram Prepaid Task & VIP Crypto Group Traps",
+      "summary": "Targets receive small initial payouts (₹150–₹500) for liking videos, then get moved into VIP groups requiring increasing prepaid deposits to 'unlock' frozen earnings.",
+      "rule": "Real jobs never require you to deposit money first to earn wages or unlock withdrawals."
+    },
+    {
+      "id": "news-olx-qr",
+      "severity": "amber",
+      "region": "east",
+      "tag": "WATCH · ALL INDIA MARKETPLACES",
+      "date": "Latest Advisory",
+      "title": "Fake Buyers Sending QR Codes to 'Receive' Refunds or Payments",
+      "summary": "Scammers pretending to buy used furniture or electronics send a QR code claiming you must scan and enter your UPI PIN to receive payment.",
+      "rule": "You ONLY scan a QR or enter your UPI PIN to SEND money out—never to receive money."
+    }
+  ]
+}

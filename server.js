@@ -7,6 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DEFAULT_APP_DIR = path.join(__dirname, "app");
 const DEFAULT_ENV_PATH = path.join(__dirname, ".env");
+const DEFAULT_DB_PATH = path.join(__dirname, "data", "chats-db.json");
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -115,7 +116,7 @@ export function buildGeminiPrompt({
     "CRITICAL RULES:",
     "1. NEVER ask the user to tell you or type their actual OTP, PIN, password, or CVV.",
     "2. READ WHAT THE USER ALREADY TOLD YOU. Never re-ask a question they already answered (for instance, if they already said the caller asked for OTP or money, DO NOT ask 'Did they ask for money or OTP?'). Instead, acknowledge what they said warmly in `understanding`.",
-    "3. If `mode` is 'followup', OR if the user asked a direct question (e.g. 'why is this a scam?', 'what should I do now?', 'is this safe?'), OR if risk is already clear (e.g. caller asked for OTP / screen share / APK / QR scan to receive money / digital arrest threat / user already sent money or OTP), set `action` to 'verdict' and give a rich, specific, human-like direct answer to their exact situation.",
+    "3. If `mode` is 'followup' or 'whatsapp', OR if the user asked a direct question (e.g. 'why is this a scam?', 'what should I do now?', 'is this safe?'), OR if risk is already clear (e.g. caller asked for OTP / screen share / APK / QR scan to receive money / digital arrest threat / user already sent money or OTP), set `action` to 'verdict' and give a rich, specific, human-like direct answer to their exact situation (for 'whatsapp', analyze the full chat messages and state clearly whether it is fraud or safe and which tactics/links are dangerous).",
     "4. Only set `action` to 'ask' when you genuinely need ONE crucial missing piece of context to guide them better (max 1 question per turn). Provide 2 to 4 realistic clickable `choices` matching their exact scenario (not generic Yes/No unless binary), so the conversation feels effortless and natural.",
     "5. Never fabricate police complaint filings or promise money recovery. For financial/credential loss, tell them to call 1930 and their bank's official card-back number right away.",
     "6. Return ONLY valid JSON matching this exact schema (no markdown fences):",
@@ -317,14 +318,62 @@ function sendJson(res, status, data) {
   res.end(json);
 }
 
+function loadSeedJson(filePath, fallback) {
+  try {
+    if (fs.existsSync(filePath)) {
+      return JSON.parse(fs.readFileSync(filePath, "utf8"));
+    }
+  } catch {
+    // ignore malformed json
+  }
+  return fallback;
+}
+
+function readChatsDatabase({ appDir, dbPath, memoryStore }) {
+  const seedPath = path.join(appDir, "data", "dummy-chats.json");
+  if (dbPath && fs.existsSync(dbPath)) {
+    const existing = loadSeedJson(dbPath, null);
+    if (Array.isArray(existing)) return existing;
+  }
+  if (memoryStore.chats) return memoryStore.chats;
+  const seed = loadSeedJson(seedPath, []);
+  memoryStore.chats = Array.isArray(seed) ? [...seed] : [];
+  if (dbPath) {
+    try {
+      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+      fs.writeFileSync(dbPath, JSON.stringify(memoryStore.chats, null, 2), "utf8");
+    } catch {
+      // read-only container fs falls back cleanly to memoryStore
+    }
+  }
+  return memoryStore.chats;
+}
+
+function writeChatsDatabase({ dbPath, memoryStore, chats }) {
+  const capped = chats.slice(0, 40);
+  memoryStore.chats = capped;
+  if (dbPath) {
+    try {
+      fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+      fs.writeFileSync(dbPath, JSON.stringify(capped, null, 2), "utf8");
+    } catch {
+      // fallback to memoryStore cleanly
+    }
+  }
+  return capped;
+}
+
 /**
- * Create the Ek Minute HTTP request handler (static app/ assets + /api/analyze Gemini proxy).
+ * Create the Ek Minute HTTP request handler (static app/ assets + /api/analyze Gemini proxy + /api/chats + /api/scam-alerts).
  */
 export function createRequestHandler({
   appDir = DEFAULT_APP_DIR,
   envPath = DEFAULT_ENV_PATH,
+  dbPath = DEFAULT_DB_PATH,
   fetchFn = fetch
 } = {}) {
+  const memoryStore = { chats: null };
+
   return async (req, res) => {
     const reqUrl = new URL(req.url || "/", "http://localhost");
     const pathname = decodeURIComponent(reqUrl.pathname);
@@ -336,6 +385,99 @@ export function createRequestHandler({
         aiConfigured: Boolean(cfg.apiKey),
         model: cfg.model
       });
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/state-data") {
+      const stateDataPath = path.join(appDir, "data", "state-scam-data.json");
+      const data = loadSeedJson(stateDataPath, {});
+      sendJson(res, 200, data);
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/scam-alerts") {
+      const alertsPath = path.join(appDir, "data", "scam-alerts.json");
+      const data = loadSeedJson(alertsPath, { updatedLabel: "", regions: [], news: [] });
+      const regionFilter = (reqUrl.searchParams.get("region") || "all").toLowerCase();
+      const regions =
+        regionFilter === "all"
+          ? data.regions || []
+          : (data.regions || []).filter(
+              (r) => r.zone === regionFilter || r.id === regionFilter || r.risk === regionFilter
+            );
+      const news =
+        regionFilter === "all"
+          ? data.news || []
+          : (data.news || []).filter(
+              (n) => n.region === regionFilter || n.severity === regionFilter
+            );
+      sendJson(res, 200, {
+        updatedLabel: data.updatedLabel || "",
+        regions,
+        news
+      });
+      return;
+    }
+
+    if (pathname === "/api/chats") {
+      if (req.method === "GET") {
+        const chats = readChatsDatabase({ appDir, dbPath, memoryStore });
+        sendJson(res, 200, { chats });
+        return;
+      }
+
+      if (req.method === "POST") {
+        try {
+          const body = await readJsonBody(req);
+          const transcript = typeof body?.transcript === "string" ? body.transcript.trim().slice(0, 4000) : "";
+          if (!transcript) {
+            sendJson(res, 400, { error: "empty_transcript" });
+            return;
+          }
+          const riskLevel =
+            body?.riskLevel === "red" || body?.riskLevel === "amber" || body?.riskLevel === "green"
+              ? body.riskLevel
+              : "amber";
+          const newEntry = {
+            id: `case-${Date.now()}`,
+            title: String(body?.title || "Uploaded Chat Check").trim().slice(0, 120),
+            channel: String(body?.channel || "WhatsApp Chat").trim().slice(0, 40),
+            region: String(body?.region || "User Check").trim().slice(0, 60),
+            riskLevel,
+            timestamp: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short" }),
+            categories: Array.isArray(body?.categories)
+              ? body.categories.filter((c) => VALID_CATEGORIES.has(c))
+              : [],
+            summary: String(body?.summary || "Analyzed by Ek Minute").trim().slice(0, 320),
+            transcript
+          };
+          const current = readChatsDatabase({ appDir, dbPath, memoryStore });
+          const next = writeChatsDatabase({
+            dbPath,
+            memoryStore,
+            chats: [newEntry, ...current]
+          });
+          sendJson(res, 201, { saved: newEntry, chats: next });
+        } catch (err) {
+          sendJson(res, err?.message === "payload_too_large" ? 413 : 400, { error: "invalid_payload" });
+        }
+        return;
+      }
+
+      if (req.method === "DELETE") {
+        const seedPath = path.join(appDir, "data", "dummy-chats.json");
+        const seed = loadSeedJson(seedPath, []);
+        const reset = writeChatsDatabase({
+          dbPath,
+          memoryStore,
+          chats: Array.isArray(seed) ? [...seed] : []
+        });
+        sendJson(res, 200, { reset: true, chats: reset });
+        return;
+      }
+
+      res.writeHead(405, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Method Not Allowed");
       return;
     }
 

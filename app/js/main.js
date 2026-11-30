@@ -2,6 +2,7 @@ import { getStrings, SUPPORTED_LANGUAGES } from "./strings.js";
 import { createScorer } from "./rules.js";
 import { speak, abortAll, getSpeechCapabilities } from "./speech.js";
 import { getPracticeScenarios, getSafetyTips } from "./practice.js";
+import { initScamHub } from "./alerts.js";
 import {
   createFlowController,
   STATES,
@@ -1235,6 +1236,13 @@ function init() {
   if (paramDemo && ["scam", "kyc", "upi_qr", "harmless"].includes(paramDemo)) {
     launchExample(paramDemo);
   }
+
+  initScamHub({
+    getScorer: () =>
+      activeScorer || { score: () => ({ points: 0, categories: [], matched: {}, level: "green" }) },
+    getLang: () => appState.lang || "en-IN",
+    getStrings: (lang) => getStrings(lang)
+  });
 }
 
 init();

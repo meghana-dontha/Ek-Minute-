@@ -1,0 +1,68 @@
+[
+  {
+    "id": "case-001",
+    "title": "CBI 'Digital Arrest' Parcel Threat",
+    "channel": "WhatsApp Chat",
+    "region": "Mumbai, MH",
+    "riskLevel": "red",
+    "timestamp": "Sample · Recent Case",
+    "categories": ["authority", "threat", "secrecy", "money"],
+    "summary": "Impersonated FedEx/CBI officer threatening arrest unless ₹85,000 is moved to a 'RBI safety verification account' while staying on call.",
+    "transcript": "30/11/2026, 10:12 am - +91 98110 44210: This is Inspector Verma from CBI Mumbai. Your Aadhaar parcel with drugs has been seized by Customs.\n30/11/2026, 10:13 am - You: What? I did not send any parcel.\n30/11/2026, 10:14 am - +91 98110 44210: Arrest warrant is issued. Do not disconnect or tell your family members. You are under digital arrest. Transfer Rs 85000 to RBI safe account for verification immediately."
+  },
+  {
+    "id": "case-002",
+    "title": "Electricity Bill Cut + Malicious .APK",
+    "channel": "WhatsApp Chat",
+    "region": "Delhi NCR",
+    "riskLevel": "red",
+    "timestamp": "Sample · Recent Case",
+    "categories": ["authority", "threat", "money", "urgency"],
+    "summary": "Threatened electricity disconnection at 9:30 PM tonight unless victim downloads an attached PowerSupport.apk file and pays ₹10 fee.",
+    "transcript": "30/11/2026, 7:40 pm - +91 99201 77812: Dear consumer your electricity power will be disconnected tonight 9:30 PM because previous month bill not updated.\n30/11/2026, 7:41 pm - +91 99201 77812: Download https://power-bill-update.top/BSES-Support.apk and pay Rs 10 fee urgent or meter cut."
+  },
+  {
+    "id": "case-003",
+    "title": "Used Fridge Buyer QR Code Scam",
+    "channel": "WhatsApp Chat",
+    "region": "Bengaluru, KA",
+    "riskLevel": "amber",
+    "timestamp": "Sample · Recent Case",
+    "categories": ["money"],
+    "summary": "Stranger pretending to buy household furniture asked seller to scan a UPI QR code and enter PIN to 'receive advance payment'.",
+    "transcript": "29/11/2026, 4:05 pm - Buyer OLX: Sir I liked the fridge, sending Rs 12000 advance now via GPay.\n29/11/2026, 4:06 pm - You: Okay please send.\n29/11/2026, 4:07 pm - Buyer OLX: Scan this QR code and enter your UPI PIN to receive money in your bank account right now."
+  },
+  {
+    "id": "case-004",
+    "title": "TRAI SIM Disconnection & eSIM OTP Call",
+    "channel": "Voice Call",
+    "region": "Chennai, TN",
+    "riskLevel": "red",
+    "timestamp": "Sample · Recent Case",
+    "categories": ["authority", "threat", "money", "urgency"],
+    "summary": "Claimed TRAI will block victim's mobile SIM in 2 hours and asked for an OTP / key press to stop suspension.",
+    "transcript": "Automated caller from TRAI said my mobile number and SIM will be disconnected in 2 hours unless I press 9 and share the verification OTP urgently."
+  },
+  {
+    "id": "case-005",
+    "title": "Telegram Daily Video Task Deposit",
+    "channel": "WhatsApp Chat",
+    "region": "Hyderabad, TG",
+    "riskLevel": "red",
+    "timestamp": "Sample · Recent Case",
+    "categories": ["money", "secrecy"],
+    "summary": "Part-time work-from-home task offer asking victim to join Telegram VIP group and deposit ₹5,000 crypto/UPI to unlock commission.",
+    "transcript": "28/11/2026, 2:10 pm - HR Priya: Earn Rs 3000 daily part time job from home liking YouTube videos. Join our VIP Telegram group.\n28/11/2026, 2:15 pm - HR Priya: Your wallet has Rs 8400! Deposit Rs 5000 prepaid task unlock fee right now to withdraw, do not share group link with anyone."
+  },
+  {
+    "id": "case-006",
+    "title": "Official Monthly Bank Statement Notice",
+    "channel": "SMS / Message",
+    "region": "Kochi, KL",
+    "riskLevel": "green",
+    "timestamp": "Sample · Safe Reference",
+    "categories": ["authority"],
+    "summary": "Routine monthly bank statement reminder with zero money demands, zero threats, zero secrecy, and an official bank domain.",
+    "transcript": "Your monthly bank account statement for November 2026 is ready. View it anytime on https://sbi.co.in or visit your home branch. Remember: bank never asks for OTP or PIN."
+  }
+]
