@@ -1031,9 +1031,18 @@ export function createFlowController(ui) {
     const s = getStrings(lang);
 
     const isHarmless = kind === "harmless";
-    const sampleText = isHarmless
-      ? s.harmlessExampleTranscript
-      : s.exampleTranscript;
+    let sampleText = s.exampleTranscript;
+    if (isHarmless) {
+      sampleText = s.harmlessExampleTranscript;
+    } else if (kind === "kyc") {
+      sampleText =
+        s.kycExampleTranscript ||
+        "My bank called saying my KYC expires tonight and sent me a link.";
+    } else if (kind === "upi_qr") {
+      sampleText =
+        s.upiExampleTranscript ||
+        "A buyer on WhatsApp says I need to scan a QR code to receive my payment.";
+    }
     const cannedAnswer = isHarmless ? "no" : "yes";
 
     const fakeTranscribe = async ({ onInterim }) => {

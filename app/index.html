@@ -22,6 +22,7 @@
 
       <nav class="header-nav" aria-label="Primary navigation">
         <a id="nav-how" href="#how-it-works" class="nav-link">How it works</a>
+        <a id="nav-practice" href="#practice-section" class="nav-link">Practice &amp; tips</a>
         <a id="nav-privacy" href="#privacy-footer" class="nav-link">Your privacy</a>
         <a id="nav-trusted" href="#trusted-contact" class="nav-link">Trusted contact</a>
         <label class="sr-only" for="lang-select">Language</label>
@@ -56,9 +57,17 @@
               Try an example
             </button>
           </div>
-          <button id="try-harmless-btn" type="button" class="btn-text-link">
-            Try a harmless call
-          </button>
+          <div class="hero-demo-strip" aria-label="Scenario demonstrations">
+            <button id="try-kyc-btn" type="button" class="demo-chip">
+              Demo: Fake KYC link
+            </button>
+            <button id="try-upi-btn" type="button" class="demo-chip">
+              Demo: UPI QR trick
+            </button>
+            <button id="try-harmless-btn" type="button" class="demo-chip demo-chip-calm">
+              Try a harmless call
+            </button>
+          </div>
         </div>
 
         <!-- Right column: Focal Voice Interaction Card -->
@@ -80,35 +89,67 @@
 
             <!-- STATE A: IDLE -->
             <div id="panel-idle" class="card-panel">
-              <div class="mic-stage">
-                <button id="mic-start-btn" type="button" class="mic-hero-btn" aria-label="Tap and tell us what happened">
-                  <span class="mic-ring" aria-hidden="true"></span>
-                  <span class="mic-core-circle" aria-hidden="true">
-                    <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
-                      <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2"/>
-                      <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M12 18V21M9 21H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                  </span>
+              <div class="card-tabs" role="tablist" aria-label="Choose check mode">
+                <button
+                  id="tab-mode-voice"
+                  type="button"
+                  role="tab"
+                  class="card-tab"
+                  aria-selected="true"
+                  data-card-mode="voice"
+                >
+                  Voice check
                 </button>
-                <p id="mic-label" class="mic-label">Tap and tell us what happened.</p>
+                <button
+                  id="tab-mode-text"
+                  type="button"
+                  role="tab"
+                  class="card-tab"
+                  aria-selected="false"
+                  data-card-mode="text"
+                >
+                  Check SMS / Text
+                </button>
+                <button
+                  id="tab-mode-practice"
+                  type="button"
+                  role="tab"
+                  class="card-tab"
+                  aria-selected="false"
+                  data-card-mode="practice"
+                >
+                  Practice Mode
+                </button>
               </div>
 
-              <div class="lang-pills" role="group" aria-label="Choose spoken language">
-                <button type="button" class="lang-pill" data-lang="hi-IN" aria-pressed="false">हिन्दी</button>
-                <button type="button" class="lang-pill" data-lang="ta-IN" aria-pressed="false">தமிழ்</button>
-                <button type="button" class="lang-pill" data-lang="en-IN" aria-pressed="false">English</button>
+              <div id="idle-pane-voice" class="idle-pane">
+                <div class="mic-stage">
+                  <button id="mic-start-btn" type="button" class="mic-hero-btn" aria-label="Tap and tell us what happened">
+                    <span class="mic-ring" aria-hidden="true"></span>
+                    <span class="mic-core-circle" aria-hidden="true">
+                      <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
+                        <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2"/>
+                        <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M12 18V21M9 21H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                      </svg>
+                    </span>
+                  </button>
+                  <p id="mic-label" class="mic-label">Tap and tell us what happened.</p>
+                </div>
+
+                <div class="lang-pills" role="group" aria-label="Choose spoken language">
+                  <button type="button" class="lang-pill" data-lang="hi-IN" aria-pressed="false">हिन्दी</button>
+                  <button type="button" class="lang-pill" data-lang="ta-IN" aria-pressed="false">தமிழ்</button>
+                  <button type="button" class="lang-pill" data-lang="en-IN" aria-pressed="false">English</button>
+                </div>
+
+                <p id="mic-helper-note" class="helper-note">
+                  You can speak naturally. You do not need to type.
+                </p>
               </div>
 
-              <p id="mic-helper-note" class="helper-note">
-                You can speak naturally. You do not need to type.
-              </p>
-
-              <div class="idle-text-check">
-                <button id="open-text-check-btn" type="button" class="btn-text-link">
-                  Got a suspicious SMS or WhatsApp text? Paste to check
-                </button>
-                <form id="text-check-drawer" class="text-check-drawer hidden">
+              <div id="idle-pane-text" class="idle-pane hidden">
+                <form id="text-check-drawer" class="text-check-drawer">
                   <label id="text-check-label" class="field-label" for="text-check-input">
                     Paste the SMS or WhatsApp message here (never paste your OTP or PIN):
                   </label>
@@ -118,6 +159,14 @@
                     rows="3"
                     placeholder="e.g. Your bank KYC expires tonight. Click bit.ly/... to avoid block."
                   ></textarea>
+                  <div class="sample-sms-chips">
+                    <button id="sample-kyc-chip" type="button" class="demo-chip">
+                      Sample: Bank KYC SMS
+                    </button>
+                    <button id="sample-qr-chip" type="button" class="demo-chip">
+                      Sample: Buyer QR text
+                    </button>
+                  </div>
                   <div class="transcript-edit-actions">
                     <button id="text-check-submit-btn" type="submit" class="btn btn-primary btn-sm">
                       Check this message
@@ -127,6 +176,13 @@
                     </button>
                   </div>
                 </form>
+              </div>
+
+              <div id="idle-pane-practice" class="idle-pane hidden">
+                <p id="idle-practice-sub" class="panel-subtext">
+                  Rehearse common scam calls in calm Practice Mode — no real helpline calls or alerts are triggered.
+                </p>
+                <div id="idle-practice-list" class="idle-practice-list"></div>
               </div>
             </div>
 

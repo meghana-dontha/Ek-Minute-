@@ -13,6 +13,7 @@ export const STRINGS = {
 
     // Top Navigation & Footer links
     navHowItWorks: "How it works",
+    navPractice: "Practice & tips",
     navPrivacy: "Your privacy",
     navTrustedContact: "Trusted contact",
     navEmergency: "Emergency help",
@@ -227,7 +228,16 @@ export const STRINGS = {
     copilotRealityTitle: "Caller's claim vs Reality",
     copilotEscapeTitle: "Say this aloud & hang up",
     copilotPlayEscapeBtn: "Hear exact words to say",
-    copilotStopEscapeBtn: "Stop audio"
+    copilotStopEscapeBtn: "Stop audio",
+    tabVoice: "Voice check",
+    tabText: "Check SMS / Text",
+    tabPractice: "Practice Mode",
+    heroKycBtn: "Demo: Fake KYC link",
+    heroUpiBtn: "Demo: UPI QR trick",
+    sampleKycChip: "Sample: Bank KYC SMS",
+    sampleQrChip: "Sample: Buyer QR text",
+    kycExampleTranscript: "My bank called saying my KYC expires tonight and sent me a link.",
+    upiExampleTranscript: "A buyer on WhatsApp says I need to scan a QR code to receive my payment."
   },
 
   "hi-IN": {
@@ -236,6 +246,7 @@ export const STRINGS = {
     appTitle: "ek minute.",
 
     navHowItWorks: "कैसे काम करता है", // NEEDS NATIVE-SPEAKER REVIEW
+    navPractice: "अभ्यास और नियम", // NEEDS NATIVE-SPEAKER REVIEW
     navPrivacy: "आपकी गोपनीयता", // NEEDS NATIVE-SPEAKER REVIEW
     navTrustedContact: "विश्वसनीय संपर्क", // NEEDS NATIVE-SPEAKER REVIEW
     navEmergency: "आपातकालीन मदद", // NEEDS NATIVE-SPEAKER REVIEW
@@ -426,7 +437,16 @@ export const STRINGS = {
     copilotRealityTitle: "उनका दावा बनाम असली सच्चाई", // NEEDS NATIVE-SPEAKER REVIEW
     copilotEscapeTitle: "बस यह बोलकर फ़ोन काट दें", // NEEDS NATIVE-SPEAKER REVIEW
     copilotPlayEscapeBtn: "यह जवाब बोलकर सुनें", // NEEDS NATIVE-SPEAKER REVIEW
-    copilotStopEscapeBtn: "ऑडियो रोकें" // NEEDS NATIVE-SPEAKER REVIEW
+    copilotStopEscapeBtn: "ऑडियो रोकें", // NEEDS NATIVE-SPEAKER REVIEW
+    tabVoice: "आवाज़ से जाँच", // NEEDS NATIVE-SPEAKER REVIEW
+    tabText: "SMS / संदेश जाँचें", // NEEDS NATIVE-SPEAKER REVIEW
+    tabPractice: "अभ्यास मोड", // NEEDS NATIVE-SPEAKER REVIEW
+    heroKycBtn: "डेमो: नकली KYC लिंक", // NEEDS NATIVE-SPEAKER REVIEW
+    heroUpiBtn: "डेमो: UPI QR जाल", // NEEDS NATIVE-SPEAKER REVIEW
+    sampleKycChip: "उदाहरण: बैंक KYC संदेश", // NEEDS NATIVE-SPEAKER REVIEW
+    sampleQrChip: "उदाहरण: खरीदार QR संदेश", // NEEDS NATIVE-SPEAKER REVIEW
+    kycExampleTranscript: "बैंक से कॉल आया कि आज रात केवाईसी बंद हो जाएगा और लिंक भेजा है।",
+    upiExampleTranscript: "व्हाट्सएप पर खरीदार ने पैसे पाने के लिए क्यूआर कोड स्कैन करने को कहा।"
   },
 
   "ta-IN": {
@@ -435,6 +455,7 @@ export const STRINGS = {
     appTitle: "ek minute.",
 
     navHowItWorks: "எப்படி செயல்படுகிறது", // NEEDS NATIVE-SPEAKER REVIEW
+    navPractice: "பயிற்சி & விதிகள்", // NEEDS NATIVE-SPEAKER REVIEW
     navPrivacy: "தனியுரிமை", // NEEDS NATIVE-SPEAKER REVIEW
     navTrustedContact: "நம்பகமான தொடர்பு", // NEEDS NATIVE-SPEAKER REVIEW
     navEmergency: "அவசர உதவி", // NEEDS NATIVE-SPEAKER REVIEW
@@ -613,7 +634,16 @@ export const STRINGS = {
     copilotRealityTitle: "அவர்கள் சொல்வது vs உண்மை", // NEEDS NATIVE-SPEAKER REVIEW
     copilotEscapeTitle: "இதைச் சொல்லி போனை வையுங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
     copilotPlayEscapeBtn: "சொல்ல வேண்டிய வார்த்தைகளைக் கேள்", // NEEDS NATIVE-SPEAKER REVIEW
-    copilotStopEscapeBtn: "ஒலியை நிறுத்து" // NEEDS NATIVE-SPEAKER REVIEW
+    copilotStopEscapeBtn: "ஒலியை நிறுத்து", // NEEDS NATIVE-SPEAKER REVIEW
+    tabVoice: "குரல் சரிபார்ப்பு", // NEEDS NATIVE-SPEAKER REVIEW
+    tabText: "SMS / செய்தி சரிபார்ப்பு", // NEEDS NATIVE-SPEAKER REVIEW
+    tabPractice: "பயிற்சி முறை", // NEEDS NATIVE-SPEAKER REVIEW
+    heroKycBtn: "டெமோ: போலி KYC லிங்க்", // NEEDS NATIVE-SPEAKER REVIEW
+    heroUpiBtn: "டெமோ: UPI QR மோசடி", // NEEDS NATIVE-SPEAKER REVIEW
+    sampleKycChip: "மாதிரி: வங்கி KYC செய்தி", // NEEDS NATIVE-SPEAKER REVIEW
+    sampleQrChip: "மாதிரி: QR பணச் செய்தி", // NEEDS NATIVE-SPEAKER REVIEW
+    kycExampleTranscript: "வங்கியில் இருந்து KYC இன்றிரவு முடங்கும் என லிங்க் அனுப்பினார்கள்.",
+    upiExampleTranscript: "வாட்ஸ்அப்பில் பணம் பெற QR கோடு ஸ்கேன் செய்யச் சொன்னார்கள்."
   }
 };
 

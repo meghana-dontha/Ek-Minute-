@@ -1574,3 +1574,110 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Segmented Mode Tabs, Multi-Scenario Hero Chips & Inline Practice List */
+.hero-demo-strip {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.demo-chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.demo-chip:hover {
+  border-color: var(--violet);
+  background: var(--lavender-light);
+}
+
+.demo-chip-calm {
+  color: var(--trust-green);
+}
+
+.card-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+}
+
+.card-tab {
+  min-height: 40px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-tab:hover {
+  color: var(--ink);
+}
+
+.card-tab[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--violet-strong);
+  box-shadow: 0 1px 3px rgba(23, 26, 50, 0.08);
+}
+
+.sample-sms-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.idle-practice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.idle-practice-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+}
+
+.idle-practice-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tactic-item {
+  border-left: 3px solid var(--danger-red);
+}
+
+@media (max-width: 640px) {
+  .card-tabs {
+    grid-template-columns: 1fr;
+  }
+}

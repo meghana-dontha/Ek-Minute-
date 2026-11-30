@@ -120,8 +120,20 @@ const appStateExtra = {
   lastPracticeMode: false,
   lastShowCyberPortal: false,
   playingTipId: null,
-  playingEscape: false
+  playingEscape: false,
+  idleTab: "voice"
 };
+
+function setIdleTab(mode = "voice") {
+  appStateExtra.idleTab = mode;
+  const modes = ["voice", "text", "practice"];
+  for (const m of modes) {
+    const tab = document.getElementById(`tab-mode-${m}`);
+    const pane = document.getElementById(`idle-pane-${m}`);
+    if (tab) tab.setAttribute("aria-selected", m === mode ? "true" : "false");
+    if (pane) pane.classList.toggle("hidden", m !== mode);
+  }
+}
 
 function saveContact(contact) {
   appState.contact = contact;
@@ -221,6 +233,7 @@ export function applyLanguageStrings() {
 
   // Top nav & footer links
   document.getElementById("nav-how").textContent = s.navHowItWorks;
+  document.getElementById("nav-practice").textContent = s.navPractice;
   document.getElementById("nav-privacy").textContent = s.navPrivacy;
   document.getElementById("nav-trusted").textContent = s.navTrustedContact;
   document.getElementById("footer-how").textContent = s.navHowItWorks;
@@ -234,6 +247,8 @@ export function applyLanguageStrings() {
   document.getElementById("hero-subcopy").textContent = s.heroSubcopy;
   document.getElementById("hero-start-btn").textContent = s.heroPrimaryBtn;
   document.getElementById("try-example-btn").textContent = s.heroSecondaryBtn;
+  document.getElementById("try-kyc-btn").textContent = s.heroKycBtn;
+  document.getElementById("try-upi-btn").textContent = s.heroUpiBtn;
   document.getElementById("try-harmless-btn").textContent = s.heroHarmlessBtn;
 
   // Voice card idle & controls
@@ -241,13 +256,18 @@ export function applyLanguageStrings() {
   if (flow.getState() === STATES.HOME) {
     convStatus.textContent = s.statusReady;
   }
+  document.getElementById("tab-mode-voice").textContent = s.tabVoice;
+  document.getElementById("tab-mode-text").textContent = s.tabText;
+  document.getElementById("tab-mode-practice").textContent = s.tabPractice;
   document.getElementById("mic-label").textContent = s.micLabel;
   document.getElementById("mic-helper-note").textContent = s.micHelperNote;
-  document.getElementById("open-text-check-btn").textContent = s.textCheckOpenBtn;
   document.getElementById("text-check-label").textContent = s.textCheckLabel;
   document.getElementById("text-check-input").placeholder = s.textCheckPlaceholder;
+  document.getElementById("sample-kyc-chip").textContent = s.sampleKycChip;
+  document.getElementById("sample-qr-chip").textContent = s.sampleQrChip;
   document.getElementById("text-check-submit-btn").textContent = s.textCheckSubmitBtn;
   document.getElementById("text-check-close-btn").textContent = s.textCheckCloseBtn;
+  document.getElementById("idle-practice-sub").textContent = s.practiceSubcopy;
   exampleBanner.textContent = s.exampleBadge;
   practiceBanner.textContent = s.practiceBanner;
   analysingText.textContent = s.statusAnalysing;
@@ -312,9 +332,24 @@ export function applyLanguageStrings() {
 }
 
 function renderPracticeAndTips(lang, s) {
+  const idlePracticeList = document.getElementById("idle-practice-list");
+  idlePracticeList.innerHTML = "";
   const practiceGrid = document.getElementById("practice-grid");
   practiceGrid.innerHTML = "";
   for (const sc of getPracticeScenarios(lang)) {
+    const inlineItem = document.createElement("div");
+    inlineItem.className = "idle-practice-item";
+    const inlineTitle = document.createElement("p");
+    inlineTitle.className = "idle-practice-title";
+    inlineTitle.textContent = sc.title;
+    const inlineBtn = document.createElement("button");
+    inlineBtn.type = "button";
+    inlineBtn.className = "btn btn-secondary btn-sm";
+    inlineBtn.textContent = s.practiceStartBtn;
+    inlineBtn.addEventListener("click", () => launchPractice(sc.transcript));
+    inlineItem.append(inlineTitle, inlineBtn);
+    idlePracticeList.appendChild(inlineItem);
+
     const card = document.createElement("article");
     card.className = "practice-card";
 
@@ -787,17 +822,30 @@ function init() {
   document.getElementById("hero-start-btn").addEventListener("click", launchVoiceCheck);
   document.getElementById("mic-start-btn").addEventListener("click", launchVoiceCheck);
   document.getElementById("try-example-btn").addEventListener("click", () => launchExample("scam"));
+  document.getElementById("try-kyc-btn").addEventListener("click", () => launchExample("kyc"));
+  document.getElementById("try-upi-btn").addEventListener("click", () => launchExample("upi_qr"));
   document.getElementById("try-harmless-btn").addEventListener("click", () => launchExample("harmless"));
+
+  for (const tabBtn of document.querySelectorAll(".card-tab")) {
+    tabBtn.addEventListener("click", () => {
+      setIdleTab(tabBtn.dataset.cardMode || "voice");
+    });
+  }
 
   const textDrawer = document.getElementById("text-check-drawer");
   const textInput = document.getElementById("text-check-input");
-  document.getElementById("open-text-check-btn").addEventListener("click", () => {
-    const opening = textDrawer.classList.contains("hidden");
-    textDrawer.classList.toggle("hidden", !opening);
-    if (opening) textInput.focus();
+  document.getElementById("sample-kyc-chip").addEventListener("click", () => {
+    const s = getStrings(appState.lang || "en-IN");
+    textInput.value = s.kycExampleTranscript || "";
+    textInput.focus();
+  });
+  document.getElementById("sample-qr-chip").addEventListener("click", () => {
+    const s = getStrings(appState.lang || "en-IN");
+    textInput.value = s.upiExampleTranscript || "";
+    textInput.focus();
   });
   document.getElementById("text-check-close-btn").addEventListener("click", () => {
-    textDrawer.classList.add("hidden");
+    setIdleTab("voice");
   });
   textDrawer.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -807,7 +855,7 @@ function init() {
       return;
     }
     textInput.value = "";
-    textDrawer.classList.add("hidden");
+    setIdleTab("voice");
     await scorerReady;
     flow.startTextCheckFlow({ text: raw });
   });
@@ -944,6 +992,7 @@ function init() {
   });
 
   applyLanguageStrings();
+  setIdleTab("voice");
   showCardPanel("idle");
 }
 
