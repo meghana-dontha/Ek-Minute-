@@ -146,6 +146,16 @@
                 <p id="mic-helper-note" class="helper-note">
                   You can speak naturally. You do not need to type.
                 </p>
+
+                <div id="voice-readiness-bar" class="voice-readiness-bar">
+                  <div class="voice-readiness-meta">
+                    <span id="voice-readiness-text" class="voice-readiness-text">Browser Web Speech ready · No API key needed</span>
+                    <span id="voice-nokey-text" class="voice-nokey-text">Optional Cloud ASR key: Not set (running locally)</span>
+                  </div>
+                  <button id="test-audio-btn" type="button" class="btn-assist">
+                    Test audio
+                  </button>
+                </div>
               </div>
 
               <div id="idle-pane-text" class="idle-pane hidden">
@@ -165,6 +175,9 @@
                     </button>
                     <button id="sample-qr-chip" type="button" class="demo-chip">
                       Sample: Buyer QR text
+                    </button>
+                    <button id="sample-apk-chip" type="button" class="demo-chip">
+                      Sample: Fake courier APK
                     </button>
                   </div>
                   <div class="transcript-edit-actions">
@@ -317,6 +330,13 @@
                   <ul id="verdict-steps-list" class="reasons-list"></ul>
                 </div>
 
+                <div id="verdict-link-box" class="copilot-box link-check-box hidden">
+                  <p id="verdict-link-title" class="reasons-title">Link &amp; file safety check</p>
+                  <div id="verdict-link-urls" class="link-urls-row"></div>
+                  <ul id="verdict-link-reasons" class="reasons-list"></ul>
+                  <p id="verdict-link-hint" class="link-safe-hint"></p>
+                </div>
+
                 <div id="verdict-tactics-box" class="copilot-box hidden">
                   <p id="copilot-tactics-title" class="reasons-title">Psychological tactics spotted</p>
                   <div id="verdict-tactics-list" class="tactics-chips"></div>
@@ -365,6 +385,9 @@
                   <button id="tell-family-btn" type="button" class="btn btn-secondary">
                     Tell my family
                   </button>
+                  <button id="copy-summary-btn" type="button" class="btn btn-secondary hidden">
+                    Copy 1930 summary
+                  </button>
                   <button id="start-over-btn" type="button" class="btn btn-ghost">
                     Start over
                   </button>
@@ -411,6 +434,17 @@
 
             <div id="debug-bar" class="debug-bar hidden" aria-live="off"></div>
           </section>
+
+          <aside id="session-log-card" class="session-log-card hidden" aria-live="polite">
+            <div class="session-log-header">
+              <p id="session-log-title" class="session-log-title">Checks in this session</p>
+              <button id="session-log-clear-btn" type="button" class="btn-inline-link">Clear log</button>
+            </div>
+            <ul id="session-log-list" class="session-log-list"></ul>
+            <p id="session-log-privacy-note" class="session-log-privacy-note">
+              Stored in memory only — clears automatically on refresh.
+            </p>
+          </aside>
         </div>
       </div>
     </section>

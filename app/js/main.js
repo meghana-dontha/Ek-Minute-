@@ -1,6 +1,6 @@
 import { getStrings, SUPPORTED_LANGUAGES } from "./strings.js";
 import { createScorer } from "./rules.js";
-import { speak, abortAll } from "./speech.js";
+import { speak, abortAll, getSpeechCapabilities } from "./speech.js";
 import { getPracticeScenarios, getSafetyTips } from "./practice.js";
 import {
   createFlowController,
@@ -117,11 +117,13 @@ function saveLanguage(lang) {
 const appStateExtra = {
   lastGuidance: null,
   lastCopilot: null,
+  lastLinkCheck: null,
   lastPracticeMode: false,
   lastShowCyberPortal: false,
   playingTipId: null,
   playingEscape: false,
-  idleTab: "voice"
+  idleTab: "voice",
+  sessionChecks: []
 };
 
 function setIdleTab(mode = "voice") {
@@ -265,8 +267,17 @@ export function applyLanguageStrings() {
   document.getElementById("text-check-input").placeholder = s.textCheckPlaceholder;
   document.getElementById("sample-kyc-chip").textContent = s.sampleKycChip;
   document.getElementById("sample-qr-chip").textContent = s.sampleQrChip;
+  document.getElementById("sample-apk-chip").textContent = s.sampleApkChip;
   document.getElementById("text-check-submit-btn").textContent = s.textCheckSubmitBtn;
   document.getElementById("text-check-close-btn").textContent = s.textCheckCloseBtn;
+  document.getElementById("voice-nokey-text").textContent = s.voiceNoKeyLabel;
+  document.getElementById("test-audio-btn").textContent = s.voiceTestBtn;
+  document.getElementById("session-log-title").textContent = s.sessionLogTitle;
+  document.getElementById("session-log-clear-btn").textContent = s.sessionLogClearBtn;
+  document.getElementById("session-log-privacy-note").textContent = s.sessionLogPrivacyNote;
+  document.getElementById("copy-summary-btn").textContent = s.copySummaryBtn;
+  syncVoiceReadiness(lang, s);
+  renderSessionLog();
   document.getElementById("idle-practice-sub").textContent = s.practiceSubcopy;
   exampleBanner.textContent = s.exampleBadge;
   practiceBanner.textContent = s.practiceBanner;
@@ -534,11 +545,134 @@ function renderVerdictCopilot(copilot, s) {
   }
 }
 
+function renderVerdictLinkCheck(linkCheck) {
+  const box = document.getElementById("verdict-link-box");
+  const titleEl = document.getElementById("verdict-link-title");
+  const urlsRow = document.getElementById("verdict-link-urls");
+  const reasonsList = document.getElementById("verdict-link-reasons");
+  const hintEl = document.getElementById("verdict-link-hint");
+
+  urlsRow.innerHTML = "";
+  reasonsList.innerHTML = "";
+
+  if (!linkCheck?.hasFindings) {
+    box.classList.add("hidden");
+    return;
+  }
+
+  titleEl.textContent = linkCheck.title;
+  for (const url of linkCheck.urls || []) {
+    const pill = document.createElement("span");
+    pill.className = "link-url-pill";
+    pill.textContent = url;
+    urlsRow.appendChild(pill);
+  }
+  urlsRow.classList.toggle("hidden", urlsRow.children.length === 0);
+
+  for (const reason of linkCheck.reasons || []) {
+    const li = document.createElement("li");
+    li.textContent = reason;
+    reasonsList.appendChild(li);
+  }
+  hintEl.textContent = linkCheck.safeHint || "";
+  box.classList.remove("hidden");
+}
+
+async function syncVoiceReadiness(lang, s) {
+  const statusEl = document.getElementById("voice-readiness-text");
+  const testBtn = document.getElementById("test-audio-btn");
+  if (!statusEl) return;
+  const caps = await getSpeechCapabilities(lang);
+  statusEl.textContent =
+    caps.recognitionSupported && caps.online
+      ? s.voiceReadyLabel
+      : s.voiceTapReadyLabel;
+  if (testBtn) {
+    testBtn.disabled = !caps.synthesisSupported || !caps.voiceAvailable;
+  }
+}
+
+function renderSessionLog() {
+  const card = document.getElementById("session-log-card");
+  const list = document.getElementById("session-log-list");
+  if (!card || !list) return;
+
+  const s = getStrings(appState.lang || "en-IN");
+  list.innerHTML = "";
+  if (appStateExtra.sessionChecks.length === 0) {
+    card.classList.add("hidden");
+    return;
+  }
+
+  for (const entry of appStateExtra.sessionChecks) {
+    const li = document.createElement("li");
+    li.className = "session-log-item";
+
+    const left = document.createElement("div");
+    left.className = "session-log-left";
+
+    const badge = document.createElement("span");
+    badge.className = `session-badge session-badge-${entry.level}`;
+    badge.textContent = s.verdicts[entry.level]?.badge || entry.level;
+
+    const modeSpan = document.createElement("span");
+    modeSpan.className = "session-log-mode";
+    modeSpan.textContent = entry.label;
+
+    left.append(badge, modeSpan);
+
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "session-log-time";
+    timeSpan.textContent = entry.time;
+
+    li.append(left, timeSpan);
+    list.appendChild(li);
+  }
+  card.classList.remove("hidden");
+}
+
+function recordSessionCheck({ level, modeLabel }) {
+  const now = new Date();
+  const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  appStateExtra.sessionChecks.unshift({
+    level,
+    label: modeLabel,
+    time
+  });
+  if (appStateExtra.sessionChecks.length > 5) {
+    appStateExtra.sessionChecks.length = 5;
+  }
+  renderSessionLog();
+}
+
+function build1930SummaryText(s) {
+  const level = appState.lastVerdictLevel || "amber";
+  const badge = s.verdicts[level]?.badge || level.toUpperCase();
+  const reasons = (appState.lastCategories || [])
+    .map((cat) => s.reasonLabels?.[cat])
+    .filter(Boolean);
+  const linkReasons = appStateExtra.lastLinkCheck?.reasons || [];
+  const lines = [
+    `Ek Minute Safety Summary — ${badge}`,
+    `Time: ${new Date().toLocaleString()}`
+  ];
+  if (reasons.length > 0) {
+    lines.push("Warning signs spotted:");
+    for (const r of reasons) lines.push(`- ${r}`);
+  }
+  if (linkReasons.length > 0) {
+    lines.push("Link/APK flags:");
+    for (const lr of linkReasons) lines.push(`- ${lr}`);
+  }
+  lines.push("Note: No OTP, PIN, or passwords are stored or included. Dial 1930 immediately if money was sent.");
+  return lines.join("\n");
+}
+
 function renderVerdict(
   level,
   categories = [],
   guidance = null,
-  { practiceMode = false, showCyberPortal = false, copilot = null } = {}
+  { practiceMode = false, showCyberPortal = false, copilot = null, linkCheck = null } = {}
 ) {
   const lang = appState.lang || "en-IN";
   const s = getStrings(lang);
@@ -549,6 +683,7 @@ function renderVerdict(
   appState.lastCategories = categories;
   appStateExtra.lastGuidance = guidance;
   appStateExtra.lastCopilot = copilot;
+  appStateExtra.lastLinkCheck = linkCheck;
   appStateExtra.lastPracticeMode = practiceMode;
   appStateExtra.lastShowCyberPortal = showCyberPortal;
 
@@ -568,6 +703,7 @@ function renderVerdict(
 
   renderVerdictReasons(categories, s);
   renderVerdictSteps(guidance?.steps || []);
+  renderVerdictLinkCheck(linkCheck);
   renderVerdictCopilot(copilot, s);
 
   document.getElementById("call-1930-link").classList.toggle("hidden", !showEmergencyActions);
@@ -575,6 +711,9 @@ function renderVerdict(
     .getElementById("cyber-portal-link")
     .classList.toggle("hidden", !showEmergencyActions || !showCyberPortal);
   document.getElementById("tell-family-btn").classList.toggle("hidden", !showEmergencyActions);
+  const copySummaryBtn = document.getElementById("copy-summary-btn");
+  copySummaryBtn.textContent = s.copySummaryBtn;
+  copySummaryBtn.classList.toggle("hidden", !showEmergencyActions || level === "green");
   document.getElementById("desktop-call-note").classList.toggle("hidden", !showEmergencyActions);
 
   convStatus.textContent = verdict.badge;
@@ -665,10 +804,22 @@ const flow = createFlowController({
     }
 
     if (state === STATES.VERDICT) {
+      const modeLabel = data.practiceMode
+        ? s.sessionModePractice
+        : data.isTextCheck
+          ? s.sessionModeText
+          : data.isExample
+            ? s.sessionModeDemo
+            : s.sessionModeVoice;
+      recordSessionCheck({
+        level: data.level || "amber",
+        modeLabel
+      });
       renderVerdict(data.level || "amber", data.categories || [], data.guidance || null, {
         practiceMode: Boolean(data.practiceMode),
         showCyberPortal: Boolean(data.showCyberPortal),
-        copilot: data.copilot || null
+        copilot: data.copilot || null,
+        linkCheck: data.linkCheck || null
       });
       return;
     }
@@ -844,6 +995,21 @@ function init() {
     textInput.value = s.upiExampleTranscript || "";
     textInput.focus();
   });
+  document.getElementById("sample-apk-chip").addEventListener("click", () => {
+    const s = getStrings(appState.lang || "en-IN");
+    textInput.value = s.apkExampleTranscript || "";
+    textInput.focus();
+  });
+  document.getElementById("test-audio-btn").addEventListener("click", async () => {
+    const lang = appState.lang || "en-IN";
+    const s = getStrings(lang);
+    abortAll();
+    await speak(s.voiceTestGreeting, lang, SPEECH_RATE);
+  });
+  document.getElementById("session-log-clear-btn").addEventListener("click", () => {
+    appStateExtra.sessionChecks = [];
+    renderSessionLog();
+  });
   document.getElementById("text-check-close-btn").addEventListener("click", () => {
     setIdleTab("voice");
   });
@@ -951,9 +1117,24 @@ function init() {
       {
         practiceMode: appStateExtra.lastPracticeMode,
         showCyberPortal: appStateExtra.lastShowCyberPortal,
-        copilot: appStateExtra.lastCopilot
+        copilot: appStateExtra.lastCopilot,
+        linkCheck: appStateExtra.lastLinkCheck
       }
     );
+  });
+
+  document.getElementById("copy-summary-btn").addEventListener("click", async () => {
+    const s = getStrings(appState.lang || "en-IN");
+    const summaryText = build1930SummaryText(s);
+    const btn = document.getElementById("copy-summary-btn");
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summaryText);
+      }
+      btn.textContent = s.copiedSummaryBtn;
+    } catch {
+      // Clipboard unavailable in restricted browser context
+    }
   });
 
   document.getElementById("copy-message-btn").addEventListener("click", async () => {
@@ -991,9 +1172,20 @@ function init() {
     contactNameInput.focus();
   });
 
+  const params = new URLSearchParams(window.location.search);
+  const paramLang = params.get("lang");
+  if (paramLang && SUPPORTED_LANGUAGES.includes(paramLang)) {
+    saveLanguage(paramLang);
+  }
+
   applyLanguageStrings();
   setIdleTab("voice");
   showCardPanel("idle");
+
+  const paramDemo = params.get("demo");
+  if (paramDemo && ["scam", "kyc", "upi_qr", "harmless"].includes(paramDemo)) {
+    launchExample(paramDemo);
+  }
 }
 
 init();

@@ -27,9 +27,11 @@ Scam callers impersonating police, CBI, ED, customs, or bank officials pressure 
   - Detects QR-code payment/collect scams in English, Hindi, and Tamil while avoiding false positives on harmless QR scans (such as restaurant menus) and negated safety advice (such as *"My bank told me never to share my OTP"*).
   - Detects already-taken actions (shared OTP/credentials, transferred money, approved UPI, installed suspicious app, shared screen/remote access, clicked link, shared documents) and surfaces urgent **1930** + bank guidance immediately without asking for actual OTPs, PINs, or passwords.
 - **Live Call Co-Pilot (Standout Safety Feature):** Decodes psychological manipulation tactics used on the call (*Authority Fear*, *Secret Isolation*, *False Countdown Clock*, *Handover Trap*), displays a side-by-side **Caller's Claim vs Reality** legal/RBI fact check, and provides a spoken **"Say This Aloud & Hang Up"** boundary script in English, Hindi, and Tamil.
-- **Suspicious SMS & WhatsApp Text Check:** Lets elders or caregivers paste suspicious messages directly from the hero card into the same adaptive triage engine.
+- **Suspicious SMS & WhatsApp Text Check + Link/APK Inspector (`linkcheck.js`):** Lets elders or caregivers paste suspicious messages directly from the hero card into the same adaptive triage engine, flagging shortened URLs (`bit.ly`, `tinyurl.com`), `.apk` sideload traps, raw IP links, and bank/government lookalike domains locally without any external API.
+- **Voice Readiness & Optional Cloud Key Indicator:** Detects live browser Web Speech & voice availability in `speech.js`, offers a one-tap **Test audio** button, and clearly displays `"Optional Cloud ASR key: Not set (running locally)"` when no keys are configured.
+- **1930 Incident Summary & Session-Only Log:** Generates a copyable non-sensitive incident summary (`Copy 1930 summary`) on Red/Amber verdicts and tracks checks strictly in memory (`Checks in this session`) until cleared or refreshed.
 - **Practice Together & Safety Tips:** Interactive 3-scenario family rehearsal (`Practice Mode` with 1930/WhatsApp emergency suppression) plus 4 spoken RBI-grounded safety rules.
-- **No-Mic Demo Mode (`Try an Example`):** Runs the `flow.js` state machine with injected sample transcripts for both a scam call (**Red**) and a harmless bank SMS (**Green**).
+- **No-Mic Demo Mode (`Try an Example` & `?demo=` deep-links):** Runs the `flow.js` state machine with injected sample transcripts for scam calls (**Red**) and a harmless bank SMS (**Green**), plus URL deep-links (`?demo=scam`, `?demo=kyc`, `?demo=upi_qr`, `?demo=harmless`, `?lang=hi-IN|ta-IN|en-IN`).
 
 ---
 
@@ -81,15 +83,21 @@ Ek-Minute-/
 │       ├── incident.js     # Structured incident extraction, QR context, negation & already-taken-action detection
 │       ├── questions.js    # 8 question IDs, composeContextualQuestion(), adaptive selection & 4-way answer updates
 │       ├── guidance.js     # Personalised action-aware guidance builder (en-IN, hi-IN, ta-IN)
-│       ├── speech.js       # Browser speech wrapper: isSupported(), hasVoice(), speak(), transcribe(), abortAll()
+│       ├── copilot.js      # Live Call Co-Pilot: psychological tactics, reality check & escape script
+│       ├── linkcheck.js    # Local suspicious URL, shortener, APK & lookalike domain inspector
+│       ├── practice.js     # Family Practice Mode scenarios & spoken RBI safety tips
+│       ├── speech.js       # Browser speech wrapper: isSupported(), hasVoice(), getSpeechCapabilities(), speak(), transcribe(), abortAll()
 │       ├── flow.js         # Central state machine, session guard, timeouts, tap-only fallbacks
-│       └── main.js         # Bootstrap, localStorage settings, DOM rendering, error handlers
+│       └── main.js         # Bootstrap, localStorage settings, session log, DOM rendering, ?demo= deep-links
 ├── tests/
-│   ├── rules.test.js       # 21 unit tests for rules.js & keywords.json
-│   ├── flow.test.js        # 8 unit/integration tests for flow.js state machine
-│   └── scenarios.test.js   # 16 end-to-end scenario, QR, action, regression, and multilingual tests
-├── Dockerfile              # Nginx static container serving /app on port 3000
-├── nginx.conf              # Listens on 3000 with explicit 404 fallback
+│   ├── rules.test.js       # Unit tests for rules.js & keywords.json
+│   ├── flow.test.js        # Unit/integration tests for flow.js state machine
+│   ├── copilot.test.js     # Unit/integration tests for Live Call Co-Pilot
+│   ├── practice.test.js    # Unit tests for Practice Mode & Safety Tips
+│   ├── linkcheck.test.js   # Unit/integration tests for suspicious link & APK inspection
+│   └── scenarios.test.js   # End-to-end scenario, QR, action, regression, and multilingual tests
+├── Dockerfile              # Nginx static container serving /app on port 3000 with HEALTHCHECK
+├── nginx.conf              # Listens on 3000 with ES module MIME types, cache & security headers
 ├── docker-compose.yml      # Maps port 3000:3000
 ├── .env.example            # Notes that no environment variables or keys are required
 ├── .github/
@@ -158,7 +166,7 @@ node --test tests/rules.test.js tests/flow.test.js tests/scenarios.test.js tests
    - With a microphone: click **Tap and tell us what happened**, allow microphone access, and describe a call naturally (e.g., *"My bank called and said my KYC expires tonight. They sent me a link."* or *"Koi police se bol raha hai, mere Aadhaar pe case hai, kisi ko mat batana"*).
    - Without a microphone: click **Try an example** (scam call → **Red**) or **Try a harmless call** (**Green**).
 3. On the **Verdict** panel, inspect **Why Ek Minute highlighted this**, **What to do next**, **Call 1930**, or **Tell my family** to preview **Open WhatsApp** and **Copy message**.
-4. Append **`?debug=1`** to the URL (`http://localhost:8000/?debug=1`) to view the current state and last speech reason at the bottom.
+4. Append **`?debug=1`** to the URL (`http://localhost:3000/?debug=1`) to view the current state and last speech reason at the bottom, or jump straight into a demo with **`?demo=kyc&lang=hi-IN`** (`scam`, `kyc`, `upi_qr`, `harmless`).
 
 ---
 

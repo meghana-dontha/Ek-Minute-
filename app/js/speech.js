@@ -104,6 +104,33 @@ export async function hasVoice(lang) {
 }
 
 /**
+ * Inspect browser speech recognition, synthesis, and language voice availability.
+ * Never throws; works safely in both browsers and headless/Node environments.
+ *
+ * @param {string} [lang="en-IN"]
+ * @returns {Promise<{
+ *   recognitionSupported: boolean,
+ *   synthesisSupported: boolean,
+ *   voiceAvailable: boolean,
+ *   online: boolean,
+ *   cloudKeyConfigured: boolean
+ * }>}
+ */
+export async function getSpeechCapabilities(lang = "en-IN") {
+  const recognitionSupported = isSupported();
+  const synthesisSupported = hasSynthesisSupport();
+  const voiceAvailable = synthesisSupported ? await hasVoice(lang) : false;
+  const online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+  return {
+    recognitionSupported,
+    synthesisSupported,
+    voiceAvailable,
+    online,
+    cloudKeyConfigured: false
+  };
+}
+
+/**
  * Speak text aloud at an elder-friendly rate. Resolves when speech finishes, or
  * immediately if synthesis is unsupported or no matching voice exists. Never rejects.
  *

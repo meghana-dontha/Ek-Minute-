@@ -9,6 +9,7 @@ import {
 } from "./questions.js";
 import { composeGuidance } from "./guidance.js";
 import { buildCallCopilot } from "./copilot.js";
+import { inspectLinks } from "./linkcheck.js";
 import { getStrings } from "./strings.js";
 import { isSupported, hasVoice, speak, transcribe, abortAll } from "./speech.js";
 
@@ -556,9 +557,12 @@ export function createFlowController(ui) {
   }) {
     if (!isCurrent(id)) return;
     const s = getStrings(lang);
+    const linkCheck = inspectLinks(incident.rawText || activeTranscript || "", lang);
+    const effectiveLevel =
+      level === "green" && linkCheck.riskLevel === "high" ? "amber" : level;
     const guidance = composeGuidance({
       incident,
-      level,
+      level: effectiveLevel,
       categories,
       strings: s,
       language: lang
@@ -589,6 +593,7 @@ export function createFlowController(ui) {
       incident,
       guidance,
       copilot,
+      linkCheck,
       showCyberPortal,
       isExample,
       isTextCheck,

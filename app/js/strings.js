@@ -236,8 +236,24 @@ export const STRINGS = {
     heroUpiBtn: "Demo: UPI QR trick",
     sampleKycChip: "Sample: Bank KYC SMS",
     sampleQrChip: "Sample: Buyer QR text",
+    sampleApkChip: "Sample: Fake courier APK",
     kycExampleTranscript: "My bank called saying my KYC expires tonight and sent me a link.",
-    upiExampleTranscript: "A buyer on WhatsApp says I need to scan a QR code to receive my payment."
+    upiExampleTranscript: "A buyer on WhatsApp says I need to scan a QR code to receive my payment.",
+    apkExampleTranscript: "India Post parcel held at customs. Download track-parcel.apk from http://indiapost-verify.xyz to release.",
+    voiceReadyLabel: "Browser Web Speech ready · No API key needed",
+    voiceTapReadyLabel: "Tap-only mode ready (use Chrome for mic) · No API key needed",
+    voiceNoKeyLabel: "Optional Cloud ASR key: Not set (running locally)",
+    voiceTestBtn: "Test audio",
+    voiceTestGreeting: "Namaste. Ek Minute is ready to help you check any call calmly.",
+    copySummaryBtn: "Copy 1930 summary",
+    copiedSummaryBtn: "Summary copied!",
+    sessionLogTitle: "Checks in this session",
+    sessionLogClearBtn: "Clear log",
+    sessionLogPrivacyNote: "Stored in memory only — clears automatically on refresh.",
+    sessionModeVoice: "Voice check",
+    sessionModeText: "SMS / Text",
+    sessionModeDemo: "Demo",
+    sessionModePractice: "Practice"
   },
 
   "hi-IN": {
@@ -445,8 +461,24 @@ export const STRINGS = {
     heroUpiBtn: "डेमो: UPI QR जाल", // NEEDS NATIVE-SPEAKER REVIEW
     sampleKycChip: "उदाहरण: बैंक KYC संदेश", // NEEDS NATIVE-SPEAKER REVIEW
     sampleQrChip: "उदाहरण: खरीदार QR संदेश", // NEEDS NATIVE-SPEAKER REVIEW
+    sampleApkChip: "उदाहरण: नकली कूरियर APK", // NEEDS NATIVE-SPEAKER REVIEW
     kycExampleTranscript: "बैंक से कॉल आया कि आज रात केवाईसी बंद हो जाएगा और लिंक भेजा है।",
-    upiExampleTranscript: "व्हाट्सएप पर खरीदार ने पैसे पाने के लिए क्यूआर कोड स्कैन करने को कहा।"
+    upiExampleTranscript: "व्हाट्सएप पर खरीदार ने पैसे पाने के लिए क्यूआर कोड स्कैन करने को कहा।",
+    apkExampleTranscript: "India Post पार्सल रुका है। छुड़ाने के लिए http://indiapost-verify.xyz से track.apk डाउनलोड करें।",
+    voiceReadyLabel: "ब्राउज़र वेब स्पीच तैयार · कोई API कुंजी आवश्यक नहीं", // NEEDS NATIVE-SPEAKER REVIEW
+    voiceTapReadyLabel: "टैप मोड तैयार (माइक के लिए Chrome खोलें) · कोई API कुंजी नहीं", // NEEDS NATIVE-SPEAKER REVIEW
+    voiceNoKeyLabel: "वैकल्पिक क्लाउड स्पीच कुंजी: सेट नहीं (स्थानीय रूप से चल रहा है)", // NEEDS NATIVE-SPEAKER REVIEW
+    voiceTestBtn: "आवाज़ जाँचें", // NEEDS NATIVE-SPEAKER REVIEW
+    voiceTestGreeting: "नमस्ते। एक मिनट किसी भी कॉल को शांति से जाँचने में आपकी मदद के लिए तैयार है।", // NEEDS NATIVE-SPEAKER REVIEW
+    copySummaryBtn: "1930 सारांश कॉपी करें", // NEEDS NATIVE-SPEAKER REVIEW
+    copiedSummaryBtn: "सारांश कॉपी हो गया!", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionLogTitle: "इस सत्र की जाँचें", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionLogClearBtn: "साफ़ करें", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionLogPrivacyNote: "केवल अस्थायी मेमोरी में — पेज रीफ्रेश करने पर अपने आप मिट जाता है।", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionModeVoice: "आवाज़ जाँच", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionModeText: "SMS / संदेश", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionModeDemo: "डेमो", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionModePractice: "अभ्यास" // NEEDS NATIVE-SPEAKER REVIEW
   },
 
   "ta-IN": {
@@ -642,8 +674,24 @@ export const STRINGS = {
     heroUpiBtn: "டெமோ: UPI QR மோசடி", // NEEDS NATIVE-SPEAKER REVIEW
     sampleKycChip: "மாதிரி: வங்கி KYC செய்தி", // NEEDS NATIVE-SPEAKER REVIEW
     sampleQrChip: "மாதிரி: QR பணச் செய்தி", // NEEDS NATIVE-SPEAKER REVIEW
+    sampleApkChip: "மாதிரி: போலி கொரியர் APK", // NEEDS NATIVE-SPEAKER REVIEW
     kycExampleTranscript: "வங்கியில் இருந்து KYC இன்றிரவு முடங்கும் என லிங்க் அனுப்பினார்கள்.",
-    upiExampleTranscript: "வாட்ஸ்அப்பில் பணம் பெற QR கோடு ஸ்கேன் செய்யச் சொன்னார்கள்."
+    upiExampleTranscript: "வாட்ஸ்அப்பில் பணம் பெற QR கோடு ஸ்கேன் செய்யச் சொன்னார்கள்.",
+    apkExampleTranscript: "India Post பார்சல் நிறுத்தப்பட்டுள்ளது. http://indiapost-verify.xyz-இல் track.apk பதிவிறக்கவும்.",
+    voiceReadyLabel: "உலாவி குரல் வசதி தயார் · API சாவி தேவையில்லை", // NEEDS NATIVE-SPEAKER REVIEW
+    voiceTapReadyLabel: "தட்டும் முறை தயார் (மைக்கிற்கு Chrome பயன்படுத்தவும்) · சாவி தேவையில்லை", // NEEDS NATIVE-SPEAKER REVIEW
+    voiceNoKeyLabel: "விருப்ப கிளவுட் பேச்சு சாவி: அமைக்கப்படவில்லை (உள்ளூரில் இயங்குகிறது)", // NEEDS NATIVE-SPEAKER REVIEW
+    voiceTestBtn: "ஒலியைச் சோதி", // NEEDS NATIVE-SPEAKER REVIEW
+    voiceTestGreeting: "வணக்கம். எந்த அழைப்பையும் அமைதியாகச் சரிபார்க்க ஒரு நிமிடம் தயாராக உள்ளது.", // NEEDS NATIVE-SPEAKER REVIEW
+    copySummaryBtn: "1930 சுருக்கத்தை நகலெடு", // NEEDS NATIVE-SPEAKER REVIEW
+    copiedSummaryBtn: "சுருக்கம் நகலெடுக்கப்பட்டது!", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionLogTitle: "இந்த அமர்வின் சரிபார்ப்புகள்", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionLogClearBtn: "அழிக்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionLogPrivacyNote: "தற்காலிக நினைவகத்தில் மட்டுமே — பக்கத்தைப் புதுப்பித்தால் அழிந்துவிடும்.", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionModeVoice: "குரல்", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionModeText: "SMS / செய்தி", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionModeDemo: "டெமோ", // NEEDS NATIVE-SPEAKER REVIEW
+    sessionModePractice: "பயிற்சி" // NEEDS NATIVE-SPEAKER REVIEW
   }
 };
 
