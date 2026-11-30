@@ -26,6 +26,45 @@ export const MIN_WORDS_FOR_SKIP_READBACK = 3;
 export const MAX_FAILURES = 2;
 export const TRANSCRIPT_TTL_MS = 120000; // Auto-clear transcript 2 minutes after verdict
 export const SPEECH_RATE = 0.85;
+export const SLOW_SPEECH_RATE = 0.68;
+
+const REPEAT_PHRASES = [
+  "repeat",
+  "say again",
+  "say that again",
+  "pardon",
+  "dubara",
+  "dobara",
+  "phir se",
+  "दोबारा",
+  "फिर से",
+  "மீண்டும்",
+  "மறுபடியும்"
+];
+
+const SLOWER_PHRASES = [
+  "slow",
+  "slower",
+  "slowly",
+  "speak slowly",
+  "speak more slowly",
+  "dheere",
+  "dhire",
+  "धीरे",
+  "மெதுவாக"
+];
+
+export function isRepeatCommand(text) {
+  const norm = normalize(text);
+  if (!norm || countWords(norm) > 5) return false;
+  return REPEAT_PHRASES.some((p) => norm === p || norm.includes(p));
+}
+
+export function isSlowerCommand(text) {
+  const norm = normalize(text);
+  if (!norm || countWords(norm) > 5) return false;
+  return SLOWER_PHRASES.some((p) => norm === p || norm.includes(p));
+}
 
 /**
  * Valid state machine states.
@@ -95,6 +134,7 @@ export function createFlowController(ui) {
   let transcriptClearTimer = null;
   let activeTranscript = "";
   let pendingResolver = null;
+  let lastVerdictContext = null;
 
   function isCurrent(id) {
     return id === sessionId;
@@ -110,6 +150,7 @@ export function createFlowController(ui) {
   function clearTranscriptMemory() {
     clearTranscriptTimer();
     activeTranscript = "";
+    lastVerdictContext = null;
   }
 
   function scheduleTranscriptClear() {
@@ -161,6 +202,10 @@ export function createFlowController(ui) {
     resolvePending(choice);
   }
 
+  function submitEdit(newText) {
+    resolvePending({ kind: "edit_transcript", text: String(newText || "").trim() });
+  }
+
   function waitForTap(id) {
     return new Promise((resolve) => {
       if (!isCurrent(id)) {
@@ -189,163 +234,203 @@ export function createFlowController(ui) {
     isExample = false,
     exampleAnswer = "yes",
     showFourWay = false,
+    practiceMode = false,
+    allowEdit = false,
+    rateRef = { value: SPEECH_RATE },
     notice = null
   }) {
     const s = getStrings(lang);
 
-    go(stateName, {
-      questionText,
-      questionIndex,
-      questionTotal,
-      statusText: allowVoice ? s.statusAsking : s.statusTapOnly,
-      listening: false,
-      showButtons: true,
-      showFourWay,
-      showRetryActions: false,
-      notice,
-      isExample
-    });
-
-    if (isExample) {
-      await speakFn(questionText, lang, SPEECH_RATE);
-      if (!isCurrent(id)) return null;
+    while (isCurrent(id)) {
       go(stateName, {
         questionText,
         questionIndex,
         questionTotal,
-        statusText: s.statusAnalysing,
+        statusText: allowVoice ? s.statusAsking : s.statusTapOnly,
         listening: false,
         showButtons: true,
         showFourWay,
         showRetryActions: false,
-        highlightChoice: exampleAnswer,
+        practiceMode,
+        allowEdit,
+        speechRate: rateRef.value,
         notice,
         isExample
       });
-      await delay(900);
-      if (!isCurrent(id)) return null;
-      return exampleAnswer;
-    }
 
-    // Race tap input against speak -> transcribe (up to 2 voice attempts, then buttons only)
-    let resolved = false;
-    const tapPromise = waitForTap(id);
+      if (isExample) {
+        await speakFn(questionText, lang, rateRef.value);
+        if (!isCurrent(id)) return null;
+        go(stateName, {
+          questionText,
+          questionIndex,
+          questionTotal,
+          statusText: s.statusAnalysing,
+          listening: false,
+          showButtons: true,
+          showFourWay,
+          showRetryActions: false,
+          highlightChoice: exampleAnswer,
+          practiceMode,
+          allowEdit,
+          speechRate: rateRef.value,
+          notice,
+          isExample
+        });
+        await delay(900);
+        if (!isCurrent(id)) return null;
+        return exampleAnswer;
+      }
 
-    const voicePromise = (async () => {
-      await speakFn(questionText, lang, SPEECH_RATE);
-      if (resolved || !isCurrent(id) || !allowVoice) {
-        if (!resolved && isCurrent(id)) {
+      // Race tap input against speak -> transcribe (up to 2 voice attempts, then buttons only)
+      let resolved = false;
+      const tapPromise = waitForTap(id);
+
+      const voicePromise = (async () => {
+        await speakFn(questionText, lang, rateRef.value);
+        if (resolved || !isCurrent(id) || !allowVoice) {
+          if (!resolved && isCurrent(id)) {
+            go(stateName, {
+              questionText,
+              questionIndex,
+              questionTotal,
+              statusText: s.statusTapOnly,
+              listening: false,
+              showButtons: true,
+              showFourWay,
+              showRetryActions: false,
+              practiceMode,
+              allowEdit,
+              speechRate: rateRef.value,
+              notice,
+              isExample
+            });
+          }
+          return null;
+        }
+
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (resolved || !isCurrent(id)) return null;
+
           go(stateName, {
             questionText,
             questionIndex,
             questionTotal,
-            statusText: s.statusTapOnly,
-            listening: false,
+            statusText: s.statusListening,
+            listening: true,
             showButtons: true,
             showFourWay,
             showRetryActions: false,
+            practiceMode,
+            allowEdit,
+            speechRate: rateRef.value,
             notice,
             isExample
           });
-        }
-        return null;
-      }
 
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        if (resolved || !isCurrent(id)) return null;
+          const res = await transcribeFn({
+            lang,
+            silenceMs: ASK_SILENCE_MS,
+            maxMs: ASK_MAX_MS,
+            noSpeechMs: NO_SPEECH_MS
+          });
+
+          if (resolved || !isCurrent(id)) return null;
+          lastReason = res.reason;
+
+          if (
+            res.reason === "denied" ||
+            res.reason === "no-support" ||
+            res.reason === "network" ||
+            res.reason === "language"
+          ) {
+            go(stateName, {
+              questionText,
+              questionIndex,
+              questionTotal,
+              statusText: s.statusTapOnly,
+              listening: false,
+              showButtons: true,
+              showFourWay,
+              showRetryActions: false,
+              practiceMode,
+              allowEdit,
+              speechRate: rateRef.value,
+              notice: s.tapOnlyNotice,
+              isExample
+            });
+            return null;
+          }
+
+          if (isRepeatCommand(res.text)) {
+            return "repeat";
+          }
+          if (isSlowerCommand(res.text)) {
+            rateRef.value = SLOW_SPEECH_RATE;
+            return "slower";
+          }
+
+          if (showFourWay) {
+            const parsed = parseAnswer(res.text);
+            if (parsed === "yes" || parsed === "no" || parsed === "not_sure") {
+              return parsed;
+            }
+            if (parsed === "explanation") {
+              return { kind: "explanation", text: res.text.trim() };
+            }
+          } else {
+            const parsed = parseYesNo(res.text);
+            if (parsed === "yes" || parsed === "no") {
+              return parsed;
+            }
+          }
+
+          // First unclear voice reply: ask once more; second time: stay buttons-only.
+          if (attempt === 0) {
+            await speakFn(questionText, lang, rateRef.value);
+            if (resolved || !isCurrent(id)) return null;
+          }
+        }
 
         go(stateName, {
           questionText,
           questionIndex,
           questionTotal,
-          statusText: s.statusListening,
-          listening: true,
+          statusText: s.statusTapOnly,
+          listening: false,
           showButtons: true,
           showFourWay,
           showRetryActions: false,
+          practiceMode,
+          allowEdit,
+          speechRate: rateRef.value,
           notice,
           isExample
         });
+        return null;
+      })();
 
-        const res = await transcribeFn({
-          lang,
-          silenceMs: ASK_SILENCE_MS,
-          maxMs: ASK_MAX_MS,
-          noSpeechMs: NO_SPEECH_MS
-        });
+      const winner = await Promise.race([
+        tapPromise.then((v) => ({ kind: "tap", value: v })),
+        voicePromise.then((v) => (v ? { kind: "voice", value: v } : new Promise(() => {})))
+      ]);
 
-        if (resolved || !isCurrent(id)) return null;
-        lastReason = res.reason;
+      resolved = true;
+      resolvePending(null);
+      abortAll();
 
-        if (
-          res.reason === "denied" ||
-          res.reason === "no-support" ||
-          res.reason === "network" ||
-          res.reason === "language"
-        ) {
-          go(stateName, {
-            questionText,
-            questionIndex,
-            questionTotal,
-            statusText: s.statusTapOnly,
-            listening: false,
-            showButtons: true,
-            showFourWay,
-            showRetryActions: false,
-            notice: s.tapOnlyNotice,
-            isExample
-          });
-          return null;
-        }
-
-        if (showFourWay) {
-          const parsed = parseAnswer(res.text);
-          if (parsed === "yes" || parsed === "no" || parsed === "not_sure") {
-            return parsed;
-          }
-          if (parsed === "explanation") {
-            return { kind: "explanation", text: res.text.trim() };
-          }
-        } else {
-          const parsed = parseYesNo(res.text);
-          if (parsed === "yes" || parsed === "no") {
-            return parsed;
-          }
-        }
-
-        // First unclear voice reply: ask once more; second time: stay buttons-only.
-        if (attempt === 0) {
-          await speakFn(questionText, lang, SPEECH_RATE);
-          if (resolved || !isCurrent(id)) return null;
-        }
+      if (!isCurrent(id)) return null;
+      if (winner.value === "repeat") {
+        continue;
       }
+      if (winner.value === "slower") {
+        rateRef.value = SLOW_SPEECH_RATE;
+        continue;
+      }
+      return winner.value;
+    }
 
-      go(stateName, {
-        questionText,
-        questionIndex,
-        questionTotal,
-        statusText: s.statusTapOnly,
-        listening: false,
-        showButtons: true,
-        showFourWay,
-        showRetryActions: false,
-        notice,
-        isExample
-      });
-      return null;
-    })();
-
-    const winner = await Promise.race([
-      tapPromise.then((v) => ({ kind: "tap", value: v })),
-      voicePromise.then((v) => (v ? { kind: "voice", value: v } : new Promise(() => {})))
-    ]);
-
-    resolved = true;
-    resolvePending(null);
-    abortAll();
-
-    if (!isCurrent(id)) return null;
-    return winner.value;
+    return null;
   }
 
   /**
@@ -357,7 +442,9 @@ export function createFlowController(ui) {
     initialCategories = [],
     initialIncident = null,
     notice = null,
-    speakFn = speak
+    speakFn = speak,
+    practiceMode = false,
+    rateRef = { value: SPEECH_RATE }
   }) {
     const s = getStrings(lang);
     let categories = [...initialCategories];
@@ -384,17 +471,36 @@ export function createFlowController(ui) {
         showButtons: true,
         showFourWay: true,
         showRetryActions: false,
+        practiceMode,
+        allowEdit: Boolean(activeTranscript),
+        speechRate: rateRef.value,
         notice
       });
 
       // Still speak the question if a voice exists; tap resolves immediately.
-      speakFn(questionText, lang, SPEECH_RATE);
+      speakFn(questionText, lang, rateRef.value);
       const answer = await tapPromise;
       abortAll();
 
       if (!isCurrent(id) || !answer) return;
 
+      if (answer === "repeat") {
+        continue;
+      }
+      if (answer === "slower") {
+        rateRef.value = SLOW_SPEECH_RATE;
+        continue;
+      }
+
       const isObj = typeof answer === "object" && answer !== null;
+      if (isObj && answer.kind === "edit_transcript" && answer.text) {
+        activeTranscript = answer.text;
+        incident = extractIncident(activeTranscript);
+        categories = [...(ui.scoreText(activeTranscript).categories || [])];
+        askedIds.length = 0;
+        continue;
+      }
+
       const applied = applyQuestionAnswer({
         questionId: key,
         answer: isObj ? answer.kind : answer,
@@ -409,7 +515,16 @@ export function createFlowController(ui) {
       askedIds.push(key);
 
       if (incident.hasImmediateUrgency || levelFor(categories) === "red") {
-        await finishVerdict({ id, lang, level: "red", categories, incident, speakFn });
+        await finishVerdict({
+          id,
+          lang,
+          level: "red",
+          categories,
+          incident,
+          speakFn,
+          practiceMode,
+          rateRef
+        });
         return;
       }
     }
@@ -420,7 +535,9 @@ export function createFlowController(ui) {
       level: levelFor(categories),
       categories,
       incident,
-      speakFn
+      speakFn,
+      practiceMode,
+      rateRef
     });
   }
 
@@ -431,7 +548,9 @@ export function createFlowController(ui) {
     categories = [],
     incident = {},
     speakFn = speak,
-    isExample = false
+    isExample = false,
+    practiceMode = false,
+    rateRef = { value: SPEECH_RATE }
   }) {
     if (!isCurrent(id)) return;
     const s = getStrings(lang);
@@ -442,19 +561,46 @@ export function createFlowController(ui) {
       strings: s,
       language: lang
     });
+    const showCyberPortal =
+      Array.isArray(guidance.alreadyTakenActions) &&
+      guidance.alreadyTakenActions.includes("transferred_money");
+    const msg =
+      guidance.message || s.verdicts[guidance.level]?.message || s.verdicts.amber.message;
+
+    lastVerdictContext = {
+      id,
+      lang,
+      msg,
+      speakFn,
+      rateRef
+    };
 
     go(STATES.VERDICT, {
       level: guidance.level,
       categories,
       incident,
       guidance,
+      showCyberPortal,
       isExample,
-      reason: `verdict:${guidance.level}`
+      practiceMode,
+      showEmergencyActions: !practiceMode,
+      speechRate: rateRef.value,
+      reason: `${practiceMode ? "practice:" : ""}verdict:${guidance.level}`
     });
     scheduleTranscriptClear();
 
-    const msg = guidance.message || s.verdicts[guidance.level]?.message || s.verdicts.amber.message;
-    await speakFn(msg, lang, SPEECH_RATE);
+    await speakFn(msg, lang, rateRef.value);
+  }
+
+  async function replayVerdict({ slower = false } = {}) {
+    if (state !== STATES.VERDICT || !lastVerdictContext) return;
+    const { id, lang, msg, speakFn, rateRef } = lastVerdictContext;
+    if (!isCurrent(id)) return;
+    if (slower) {
+      rateRef.value = SLOW_SPEECH_RATE;
+    }
+    abortAll();
+    await speakFn(msg, lang, rateRef.value);
   }
 
   /**
@@ -466,11 +612,15 @@ export function createFlowController(ui) {
     transcribeFn = transcribe,
     speakFn = speak,
     isExample = false,
+    practiceMode = false,
+    allowVoice = !isExample,
+    initialText = null,
     exampleAnswer = "yes",
     forceTapOnly = false,
     forceNotice = null
   }) {
     const s = getStrings(lang);
+    const rateRef = { value: SPEECH_RATE };
 
     try {
       if (forceTapOnly) {
@@ -478,7 +628,9 @@ export function createFlowController(ui) {
           id,
           lang,
           notice: forceNotice || s.tapOnlyNotice,
-          speakFn
+          speakFn,
+          practiceMode,
+          rateRef
         });
         return;
       }
@@ -486,138 +638,175 @@ export function createFlowController(ui) {
       let failures = 0;
       let confirmedText = "";
 
-      while (isCurrent(id)) {
-        // 1. PROMPTING
-        go(STATES.PROMPTING, {
-          statusText: s.statusPrompting,
-          listening: false,
-          showButtons: false,
-          isExample
-        });
-        await speakFn(s.openPrompt, lang, SPEECH_RATE);
-        if (!isCurrent(id)) return;
-
-        // 2. LISTENING
-        go(STATES.LISTENING, {
-          statusText: s.statusListening,
-          listening: true,
-          showButtons: false,
-          isExample
-        });
-
-        const res = await transcribeFn({
-          lang,
-          silenceMs: SILENCE_MS,
-          maxMs: MAX_MS,
-          noSpeechMs: NO_SPEECH_MS,
-          onInterim: (interim) => {
-            if (!isCurrent(id)) return;
-            activeTranscript = interim;
-            go(STATES.LISTENING, {
-              statusText: s.statusListening,
-              listening: true,
-              showButtons: false,
-              isExample
-            });
-          }
-        });
-
-        if (!isCurrent(id)) return;
-        lastReason = res.reason;
-
-        // Hard capability/network/permission failures go straight to TAP_ONLY
-        if (
-          res.reason === "denied" ||
-          res.reason === "no-support" ||
-          res.reason === "network" ||
-          res.reason === "language"
-        ) {
-          const notice =
-            res.reason === "denied" || res.reason === "no-support"
-              ? s.micBlockedNotice
-              : s.tapOnlyNotice;
-          await runTapOnly({ id, lang, notice, speakFn });
-          return;
-        }
-
-        // Silence or error -> show retry/tap-mode actions up to MAX_FAILURES, then TAP_ONLY
-        if (res.reason !== "ok" || !res.text?.trim()) {
-          failures += 1;
-          if (failures >= MAX_FAILURES) {
-            await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn });
-            return;
-          }
-
+      if (typeof initialText === "string" && initialText.trim()) {
+        activeTranscript = initialText.trim();
+        confirmedText = activeTranscript;
+      } else {
+        while (isCurrent(id)) {
+          // 1. PROMPTING
           go(STATES.PROMPTING, {
-            statusText: s.silenceRetry,
-            notice: s.silenceRetry,
+            statusText: s.statusPrompting,
             listening: false,
             showButtons: false,
-            showRetryActions: true,
+            practiceMode,
+            speechRate: rateRef.value,
             isExample
           });
-          await speakFn(s.silenceRetry, lang, SPEECH_RATE);
+          await speakFn(s.openPrompt, lang, rateRef.value);
           if (!isCurrent(id)) return;
 
-          const nextAction = await waitForTap(id);
-          if (!isCurrent(id) || !nextAction) return;
-          if (nextAction === "tap-only") {
-            await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn });
-            return;
-          }
-          continue;
-        }
-
-        activeTranscript = res.text.trim();
-
-        // 3. CONFIRMING if low confidence or fewer than 3 words
-        if (needsConfirmation(activeTranscript, res.confidence)) {
-          const confirmPrompt = s.readbackPrompt.replace(
-            "{transcript}",
-            activeTranscript
-          );
-          const confirmed = await promptYesNo({
-            id,
-            lang,
-            questionText: confirmPrompt,
-            stateName: STATES.CONFIRMING,
-            allowVoice: !isExample,
-            speakFn,
-            transcribeFn,
+          // 2. LISTENING
+          go(STATES.LISTENING, {
+            statusText: s.statusListening,
+            listening: true,
+            showButtons: false,
+            practiceMode,
+            speechRate: rateRef.value,
             isExample
           });
 
-          if (!isCurrent(id) || !confirmed) return;
+          const res = await transcribeFn({
+            lang,
+            silenceMs: SILENCE_MS,
+            maxMs: MAX_MS,
+            noSpeechMs: NO_SPEECH_MS,
+            onInterim: (interim) => {
+              if (!isCurrent(id)) return;
+              activeTranscript = interim;
+              go(STATES.LISTENING, {
+                statusText: s.statusListening,
+                listening: true,
+                showButtons: false,
+                practiceMode,
+                speechRate: rateRef.value,
+                isExample
+              });
+            }
+          });
 
-          if (confirmed === "no") {
+          if (!isCurrent(id)) return;
+          lastReason = res.reason;
+
+          // Hard capability/network/permission failures go straight to TAP_ONLY
+          if (
+            res.reason === "denied" ||
+            res.reason === "no-support" ||
+            res.reason === "network" ||
+            res.reason === "language"
+          ) {
+            const notice =
+              res.reason === "denied" || res.reason === "no-support"
+                ? s.micBlockedNotice
+                : s.tapOnlyNotice;
+            await runTapOnly({ id, lang, notice, speakFn, practiceMode, rateRef });
+            return;
+          }
+
+          // Silence or error -> show retry/tap-mode actions up to MAX_FAILURES, then TAP_ONLY
+          if (res.reason !== "ok" || !res.text?.trim()) {
             failures += 1;
             if (failures >= MAX_FAILURES) {
-              await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn });
+              await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn, practiceMode, rateRef });
               return;
             }
+
             go(STATES.PROMPTING, {
               statusText: s.silenceRetry,
               notice: s.silenceRetry,
               listening: false,
               showButtons: false,
               showRetryActions: true,
+              practiceMode,
+              speechRate: rateRef.value,
               isExample
             });
-            await speakFn(s.silenceRetry, lang, SPEECH_RATE);
+            await speakFn(s.silenceRetry, lang, rateRef.value);
             if (!isCurrent(id)) return;
 
             const nextAction = await waitForTap(id);
             if (!isCurrent(id) || !nextAction) return;
             if (nextAction === "tap-only") {
-              await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn });
+              await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn, practiceMode, rateRef });
               return;
+            }
+            if (typeof nextAction === "object" && nextAction.kind === "edit_transcript" && nextAction.text) {
+              activeTranscript = nextAction.text;
+              confirmedText = activeTranscript;
+              break;
             }
             continue;
           }
-        }
 
-        confirmedText = activeTranscript;
-        break;
+          activeTranscript = res.text.trim();
+
+          // 3. CONFIRMING if low confidence or fewer than 3 words
+          if (needsConfirmation(activeTranscript, res.confidence)) {
+            const confirmPrompt = s.readbackPrompt.replace(
+              "{transcript}",
+              activeTranscript
+            );
+            const confirmed = await promptYesNo({
+              id,
+              lang,
+              questionText: confirmPrompt,
+              stateName: STATES.CONFIRMING,
+              allowVoice: !isExample && allowVoice,
+              speakFn,
+              transcribeFn,
+              isExample,
+              practiceMode,
+              allowEdit: true,
+              rateRef
+            });
+
+            if (!isCurrent(id) || !confirmed) return;
+
+            if (typeof confirmed === "object" && confirmed.kind === "edit_transcript") {
+              if (confirmed.text) {
+                activeTranscript = confirmed.text;
+              }
+              confirmedText = activeTranscript;
+              break;
+            }
+
+            if (confirmed === "no") {
+              failures += 1;
+              if (failures >= MAX_FAILURES) {
+                await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn, practiceMode, rateRef });
+                return;
+              }
+              go(STATES.PROMPTING, {
+                statusText: s.silenceRetry,
+                notice: s.silenceRetry,
+                listening: false,
+                showButtons: false,
+                showRetryActions: true,
+                allowEdit: true,
+                practiceMode,
+                speechRate: rateRef.value,
+                isExample
+              });
+              await speakFn(s.silenceRetry, lang, rateRef.value);
+              if (!isCurrent(id)) return;
+
+              const nextAction = await waitForTap(id);
+              if (!isCurrent(id) || !nextAction) return;
+              if (nextAction === "tap-only") {
+                await runTapOnly({ id, lang, notice: s.tapOnlyNotice, speakFn, practiceMode, rateRef });
+                return;
+              }
+              if (typeof nextAction === "object" && nextAction.kind === "edit_transcript" && nextAction.text) {
+                activeTranscript = nextAction.text;
+                confirmedText = activeTranscript;
+                break;
+              }
+              continue;
+            }
+          }
+
+          confirmedText = activeTranscript;
+          break;
+        }
       }
 
       if (!isCurrent(id)) return;
@@ -627,6 +816,9 @@ export function createFlowController(ui) {
         statusText: s.statusAnalysing,
         listening: false,
         showButtons: false,
+        practiceMode,
+        allowEdit: true,
+        speechRate: rateRef.value,
         isExample
       });
       await delay(isExample ? 250 : 350);
@@ -645,7 +837,9 @@ export function createFlowController(ui) {
           categories,
           incident,
           speakFn,
-          isExample
+          isExample,
+          practiceMode,
+          rateRef
         });
         return;
       }
@@ -668,7 +862,9 @@ export function createFlowController(ui) {
           categories: [],
           incident,
           speakFn,
-          isExample
+          isExample,
+          practiceMode,
+          rateRef
         });
         return;
       }
@@ -691,17 +887,28 @@ export function createFlowController(ui) {
           questionIndex: askedIds.length + 1,
           questionTotal,
           stateName: STATES.ASKING,
-          allowVoice: !isExample,
+          allowVoice: !isExample && allowVoice,
           speakFn,
           transcribeFn,
           isExample,
           exampleAnswer,
-          showFourWay: !isExample
+          showFourWay: !isExample,
+          practiceMode,
+          allowEdit: true,
+          rateRef
         });
 
         if (!isCurrent(id) || !answer) return;
 
         const isObj = typeof answer === "object" && answer !== null;
+        if (isObj && answer.kind === "edit_transcript" && answer.text) {
+          activeTranscript = answer.text;
+          incident = extractIncident(activeTranscript);
+          categories = [...(ui.scoreText(activeTranscript).categories || [])];
+          askedIds.length = 0;
+          continue;
+        }
+
         const applied = applyQuestionAnswer({
           questionId: key,
           answer: isObj ? answer.kind : answer,
@@ -723,7 +930,9 @@ export function createFlowController(ui) {
             categories,
             incident,
             speakFn,
-            isExample
+            isExample,
+            practiceMode,
+            rateRef
           });
           return;
         }
@@ -736,7 +945,9 @@ export function createFlowController(ui) {
         categories,
         incident,
         speakFn,
-        isExample
+        isExample,
+        practiceMode,
+        rateRef
       });
     } catch (err) {
       if (!isCurrent(id)) return;
@@ -745,7 +956,9 @@ export function createFlowController(ui) {
         id,
         lang,
         notice: s.tapOnlyNotice,
-        speakFn
+        speakFn,
+        practiceMode,
+        rateRef
       });
     }
   }
@@ -837,6 +1050,29 @@ export function createFlowController(ui) {
     });
   }
 
+  async function startPracticeFlow({ transcript, speakFn = null } = {}) {
+    cancel({ toHome: false });
+    const id = sessionId;
+    const lang = ui.getLang();
+
+    let activeSpeak = speakFn;
+    if (!activeSpeak) {
+      const voiceAvailable = await hasVoice(lang);
+      if (!isCurrent(id)) return;
+      activeSpeak = voiceAvailable ? speak : () => delay(150);
+    }
+
+    await runFlow({
+      id,
+      lang,
+      speakFn: activeSpeak,
+      initialText: transcript,
+      isExample: false,
+      practiceMode: true,
+      allowVoice: false
+    });
+  }
+
   async function enterTapOnlyWithNotice(message) {
     cancel({ toHome: false });
     const id = sessionId;
@@ -852,9 +1088,12 @@ export function createFlowController(ui) {
   return {
     startVoiceFlow,
     startExampleFlow,
+    startPracticeFlow,
     enterTapOnlyWithNotice,
+    replayVerdict,
     runFlowForTest: runFlow,
     submitTap,
+    submitEdit,
     cancel,
     go,
     getState: () => state

@@ -196,7 +196,27 @@ export const STRINGS = {
 
     exampleTranscript: "Koi police se bol raha hai, mere Aadhaar pe case hai.",
     harmlessExampleTranscript: "Bank ka message aaya ki statement ready hai.",
-    exampleBadge: "Example demonstration (no microphone required)"
+    exampleBadge: "Example demonstration (no microphone required)",
+
+    editTranscriptBtn: "Edit what I said",
+    editTranscriptSaveBtn: "Update & continue",
+    editTranscriptCancelBtn: "Cancel",
+    repeatQuestionBtn: "Repeat question",
+    speakSlowlyBtn: "Speak slowly",
+    speakSlowlyActiveBtn: "Speaking slowly",
+    hearVerdictBtn: "Hear verdict again",
+    cyberPortalBtn: "Report on cybercrime.gov.in",
+    practiceBanner: "Practice Mode — This is a family rehearsal, not a real call.",
+    verdictPracticeNote:
+      "This was a practice exercise. Real 1930 helpline calls and emergency family alerts stay hidden in Practice Mode.",
+    practiceHeading: "Practice together with family",
+    practiceSubcopy:
+      "Rehearse common scam calls in calm Practice Mode — no real helpline calls or alerts are triggered.",
+    practiceStartBtn: "Start practice",
+    tipsHeading: "Things worth remembering",
+    tipsSubcopy: "Four simple rules to keep handy whenever an unexpected call comes in.",
+    tipListenBtn: "Listen to this tip",
+    tipStopBtn: "Stop audio"
   },
 
   "hi-IN": {
@@ -364,7 +384,27 @@ export const STRINGS = {
 
     exampleTranscript: "कोई पुलिस से बोल रहा है, मेरे आधार पर केस है।",
     harmlessExampleTranscript: "बैंक का मैसेज आया कि स्टेटमेंट तैयार है।",
-    exampleBadge: "उदाहरण डेमो (माइक की ज़रूरत नहीं)"
+    exampleBadge: "उदाहरण डेमो (माइक की ज़रूरत नहीं)",
+
+    editTranscriptBtn: "मैंने जो कहा उसे बदलें", // NEEDS NATIVE-SPEAKER REVIEW
+    editTranscriptSaveBtn: "बदलकर आगे बढ़ें", // NEEDS NATIVE-SPEAKER REVIEW
+    editTranscriptCancelBtn: "रद्द करें", // NEEDS NATIVE-SPEAKER REVIEW
+    repeatQuestionBtn: "सवाल फिर से सुनें", // NEEDS NATIVE-SPEAKER REVIEW
+    speakSlowlyBtn: "धीरे बोलें", // NEEDS NATIVE-SPEAKER REVIEW
+    speakSlowlyActiveBtn: "धीरे बोल रहे हैं", // NEEDS NATIVE-SPEAKER REVIEW
+    hearVerdictBtn: "सलाह फिर से सुनें", // NEEDS NATIVE-SPEAKER REVIEW
+    cyberPortalBtn: "cybercrime.gov.in पर रिपोर्ट करें", // NEEDS NATIVE-SPEAKER REVIEW
+    practiceBanner: "अभ्यास मोड — यह परिवार के साथ अभ्यास है, असली कॉल नहीं।", // NEEDS NATIVE-SPEAKER REVIEW
+    verdictPracticeNote:
+      "यह केवल एक अभ्यास था। अभ्यास मोड में असली 1930 कॉल और आपातकालीन अलर्ट नहीं दिखाए जाते।", // NEEDS NATIVE-SPEAKER REVIEW
+    practiceHeading: "परिवार के साथ अभ्यास करें", // NEEDS NATIVE-SPEAKER REVIEW
+    practiceSubcopy:
+      "शांत अभ्यास मोड में आम स्कैम कॉल्स का अभ्यास करें — इससे कोई असली हेल्पलाइन कॉल या अलर्ट नहीं जाता।", // NEEDS NATIVE-SPEAKER REVIEW
+    practiceStartBtn: "अभ्यास शुरू करें", // NEEDS NATIVE-SPEAKER REVIEW
+    tipsHeading: "याद रखने योग्य बातें", // NEEDS NATIVE-SPEAKER REVIEW
+    tipsSubcopy: "किसी अनजान कॉल के समय याद रखने के लिए चार आसान नियम।", // NEEDS NATIVE-SPEAKER REVIEW
+    tipListenBtn: "यह सलाह सुनें", // NEEDS NATIVE-SPEAKER REVIEW
+    tipStopBtn: "ऑडियो रोकें" // NEEDS NATIVE-SPEAKER REVIEW
   },
 
   "ta-IN": {
@@ -520,7 +560,27 @@ export const STRINGS = {
 
     exampleTranscript: "போலீஸ்ல இருந்து பேசுறோம், ஆதார் மேல கேஸ் இருக்கு.",
     harmlessExampleTranscript: "வங்கியில் இருந்து ஸ்டேட்மென்ட் தயார் என்ற தகவல் வந்தது.",
-    exampleBadge: "உதாரண டெமோ (மைக் தேவையில்லை)"
+    exampleBadge: "உதாரண டெமோ (மைக் தேவையில்லை)",
+
+    editTranscriptBtn: "சொன்னதைத் திருத்து", // NEEDS NATIVE-SPEAKER REVIEW
+    editTranscriptSaveBtn: "மாற்றித் தொடர்", // NEEDS NATIVE-SPEAKER REVIEW
+    editTranscriptCancelBtn: "ரத்து செய்", // NEEDS NATIVE-SPEAKER REVIEW
+    repeatQuestionBtn: "கேள்வியை மீண்டும் கேள்", // NEEDS NATIVE-SPEAKER REVIEW
+    speakSlowlyBtn: "மெதுவாகப் பேசு", // NEEDS NATIVE-SPEAKER REVIEW
+    speakSlowlyActiveBtn: "மெதுவாகப் பேசுகிறது", // NEEDS NATIVE-SPEAKER REVIEW
+    hearVerdictBtn: "அறிவுரையை மீண்டும் கேள்", // NEEDS NATIVE-SPEAKER REVIEW
+    cyberPortalBtn: "cybercrime.gov.in-ல் புகாரளி", // NEEDS NATIVE-SPEAKER REVIEW
+    practiceBanner: "பயிற்சி முறை — இது குடும்பப் பயிற்சி, உண்மையான அழைப்பு அல்ல.", // NEEDS NATIVE-SPEAKER REVIEW
+    verdictPracticeNote:
+      "இது ஒரு பயிற்சி மட்டுமே. பயிற்சி முறையில் உண்மையான 1930 அழைப்போ குடும்ப அவசர எச்சரிக்கையோ காட்டப்படாது.", // NEEDS NATIVE-SPEAKER REVIEW
+    practiceHeading: "குடும்பத்துடன் சேர்ந்து பயிற்சி செய்யுங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
+    practiceSubcopy:
+      "பயிற்சி முறையில் பொதுவான மோசடி அழைப்புகளைப் பழகுங்கள் — இதில் உண்மையான உதவி எண் அழைப்புகள் எதுவும் செய்யப்படாது.", // NEEDS NATIVE-SPEAKER REVIEW
+    practiceStartBtn: "பயிற்சியைத் தொடங்கு", // NEEDS NATIVE-SPEAKER REVIEW
+    tipsHeading: "நினைவில் கொள்ள வேண்டியவை", // NEEDS NATIVE-SPEAKER REVIEW
+    tipsSubcopy: "எதிர்பாராத அழைப்பு வரும்போது நினைவில் வைக்க நான்கு எளிய விதிகள்.", // NEEDS NATIVE-SPEAKER REVIEW
+    tipListenBtn: "இந்தக் குறிப்பைக் கேள்", // NEEDS NATIVE-SPEAKER REVIEW
+    tipStopBtn: "ஒலியை நிறுத்து" // NEEDS NATIVE-SPEAKER REVIEW
   }
 };
 

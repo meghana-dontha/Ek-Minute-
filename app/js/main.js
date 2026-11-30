@@ -1,6 +1,13 @@
 import { getStrings, SUPPORTED_LANGUAGES } from "./strings.js";
 import { createScorer } from "./rules.js";
-import { createFlowController, STATES } from "./flow.js";
+import { speak, abortAll } from "./speech.js";
+import { getPracticeScenarios, getSafetyTips } from "./practice.js";
+import {
+  createFlowController,
+  STATES,
+  SPEECH_RATE,
+  SLOW_SPEECH_RATE
+} from "./flow.js";
 
 /**
  * Storage keys. Only language and optional trusted contact are persisted.
@@ -21,6 +28,7 @@ const voiceStatusPill = document.getElementById("voice-status-pill");
 const convStatus = document.getElementById("conv-status");
 const voiceCardHeading = document.getElementById("voice-card-heading");
 const exampleBanner = document.getElementById("example-banner");
+const practiceBanner = document.getElementById("practice-banner");
 
 const listeningVisual = document.getElementById("listening-visual");
 const pulseRing = document.getElementById("pulse-ring");
@@ -30,10 +38,17 @@ const noticeBox = document.getElementById("notice-box");
 const transcriptBox = document.getElementById("transcript-box");
 const transcriptHeading = document.getElementById("transcript-heading");
 const transcriptText = document.getElementById("transcript-text");
+const editTranscriptBtn = document.getElementById("edit-transcript-btn");
+const transcriptEditWrap = document.getElementById("transcript-edit-wrap");
+const transcriptEditInput = document.getElementById("transcript-edit-input");
+const saveTranscriptEditBtn = document.getElementById("save-transcript-edit-btn");
+const cancelTranscriptEditBtn = document.getElementById("cancel-transcript-edit-btn");
 const questionCard = document.getElementById("question-card");
 const questionEyebrow = document.getElementById("question-eyebrow");
 const questionProgress = document.getElementById("question-progress");
 const questionText = document.getElementById("question-text");
+const repeatQuestionBtn = document.getElementById("repeat-question-btn");
+const slowerSpeechBtn = document.getElementById("slower-speech-btn");
 const yesBtn = document.getElementById("btn-yes");
 const noBtn = document.getElementById("btn-no");
 const fourWayExtra = document.getElementById("four-way-extra");
@@ -100,7 +115,10 @@ function saveLanguage(lang) {
 }
 
 const appStateExtra = {
-  lastGuidance: null
+  lastGuidance: null,
+  lastPracticeMode: false,
+  lastShowCyberPortal: false,
+  playingTipId: null
 };
 
 function saveContact(contact) {
@@ -224,7 +242,12 @@ export function applyLanguageStrings() {
   document.getElementById("mic-label").textContent = s.micLabel;
   document.getElementById("mic-helper-note").textContent = s.micHelperNote;
   exampleBanner.textContent = s.exampleBadge;
+  practiceBanner.textContent = s.practiceBanner;
   analysingText.textContent = s.statusAnalysing;
+  editTranscriptBtn.textContent = s.editTranscriptBtn;
+  saveTranscriptEditBtn.textContent = s.editTranscriptSaveBtn;
+  cancelTranscriptEditBtn.textContent = s.editTranscriptCancelBtn;
+  repeatQuestionBtn.textContent = s.repeatQuestionBtn;
   retryMicBtn.textContent = s.retryMicBtn;
   tapModeBtn.textContent = s.switchToTapBtn;
   document.getElementById("conv-cancel-btn").textContent = s.cancelBtn;
@@ -233,6 +256,8 @@ export function applyLanguageStrings() {
   document.getElementById("reasons-title").textContent = s.reasonsTitle;
   document.getElementById("verdict-steps-title").textContent = s.stepsNextTitle;
   document.getElementById("call-1930-link").textContent = s.call1930Btn;
+  document.getElementById("cyber-portal-link").textContent = s.cyberPortalBtn;
+  document.getElementById("hear-verdict-btn").textContent = s.hearVerdictBtn;
   document.getElementById("tell-family-btn").textContent = s.tellFamilyBtn;
   document.getElementById("start-over-btn").textContent = s.startOverBtn;
   document.getElementById("desktop-call-note").textContent = s.desktopCallNote;
@@ -248,9 +273,13 @@ export function applyLanguageStrings() {
   document.getElementById("copy-message-btn").textContent = s.copyMessageBtn;
   document.getElementById("back-to-verdict-btn").textContent = s.closeFamilyBtn;
 
-  // Explanation & trusted contact sections
+  // Practice, tips, explanation & trusted contact sections
   document.getElementById("steps-heading").textContent = s.stepsHeading;
   document.getElementById("signs-heading").textContent = s.signsHeading;
+  document.getElementById("practice-heading").textContent = s.practiceHeading;
+  document.getElementById("practice-subcopy").textContent = s.practiceSubcopy;
+  document.getElementById("tips-heading").textContent = s.tipsHeading;
+  document.getElementById("tips-subcopy").textContent = s.tipsSubcopy;
   document.getElementById("trusted-heading").textContent = s.trustedHeading;
   document.getElementById("trusted-subcopy").textContent = s.trustedSubcopy;
   document.getElementById("contact-name-label").textContent = s.contactNameLabel;
@@ -266,6 +295,77 @@ export function applyLanguageStrings() {
   document.getElementById("footer-privacy-note").textContent = s.privacyFootnote;
 
   renderStaticLists(s);
+  renderPracticeAndTips(lang, s);
+}
+
+function renderPracticeAndTips(lang, s) {
+  const practiceGrid = document.getElementById("practice-grid");
+  practiceGrid.innerHTML = "";
+  for (const sc of getPracticeScenarios(lang)) {
+    const card = document.createElement("article");
+    card.className = "practice-card";
+
+    const copy = document.createElement("div");
+    const title = document.createElement("h3");
+    title.className = "practice-card-title";
+    title.textContent = sc.title;
+    const body = document.createElement("p");
+    body.className = "practice-card-body";
+    body.textContent = sc.summary;
+    copy.append(title, body);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-secondary btn-sm";
+    btn.textContent = s.practiceStartBtn;
+    btn.addEventListener("click", () => launchPractice(sc.transcript));
+
+    card.append(copy, btn);
+    practiceGrid.appendChild(card);
+  }
+
+  const tipsGrid = document.getElementById("tips-grid");
+  tipsGrid.innerHTML = "";
+  for (const tip of getSafetyTips(lang)) {
+    const card = document.createElement("article");
+    card.className = "tip-card";
+
+    const copy = document.createElement("div");
+    const title = document.createElement("h3");
+    title.className = "tip-card-title";
+    title.textContent = tip.title;
+    const body = document.createElement("p");
+    body.className = "tip-card-body";
+    body.textContent = tip.body;
+    copy.append(title, body);
+
+    const listenBtn = document.createElement("button");
+    listenBtn.type = "button";
+    listenBtn.className = "btn btn-ghost btn-sm tip-listen-btn";
+    const isPlaying = appStateExtra.playingTipId === tip.id;
+    listenBtn.textContent = isPlaying ? s.tipStopBtn : s.tipListenBtn;
+    listenBtn.setAttribute("aria-pressed", isPlaying ? "true" : "false");
+
+    listenBtn.addEventListener("click", async () => {
+      if (appStateExtra.playingTipId === tip.id) {
+        abortAll();
+        appStateExtra.playingTipId = null;
+        renderPracticeAndTips(appState.lang, getStrings(appState.lang));
+        return;
+      }
+      abortAll();
+      appStateExtra.playingTipId = tip.id;
+      renderPracticeAndTips(appState.lang, getStrings(appState.lang));
+      await speak(tip.spokenText, appState.lang, SPEECH_RATE);
+      if (appStateExtra.playingTipId === tip.id) {
+        appStateExtra.playingTipId = null;
+        renderPracticeAndTips(appState.lang, getStrings(appState.lang));
+      }
+    });
+
+    card.append(copy, listenBtn);
+    tipsGrid.appendChild(card);
+  }
 }
 
 function normalizePhoneForWhatsApp(rawPhone) {
@@ -329,14 +429,24 @@ function renderVerdictSteps(steps = []) {
   box.classList.toggle("hidden", list.children.length === 0);
 }
 
-function renderVerdict(level, categories = [], guidance = null) {
+function renderVerdict(
+  level,
+  categories = [],
+  guidance = null,
+  { practiceMode = false, showCyberPortal = false } = {}
+) {
   const lang = appState.lang || "en-IN";
   const s = getStrings(lang);
   const verdict = s.verdicts[level] || s.verdicts.amber;
+  const showEmergencyActions = !practiceMode;
 
   appState.lastVerdictLevel = level;
   appState.lastCategories = categories;
   appStateExtra.lastGuidance = guidance;
+  appStateExtra.lastPracticeMode = practiceMode;
+  appStateExtra.lastShowCyberPortal = showCyberPortal;
+
+  practiceBanner.classList.toggle("hidden", !practiceMode);
 
   const card = document.getElementById("verdict-card");
   card.className = `verdict-box verdict-${level}`;
@@ -345,8 +455,20 @@ function renderVerdict(level, categories = [], guidance = null) {
   document.getElementById("verdict-badge").textContent = verdict.badge;
   document.getElementById("verdict-headline").textContent = guidance?.headline || verdict.headline;
   document.getElementById("verdict-message").textContent = guidance?.message || verdict.message;
+
+  const practiceNoteEl = document.getElementById("verdict-practice-note");
+  practiceNoteEl.textContent = s.verdictPracticeNote;
+  practiceNoteEl.classList.toggle("hidden", !practiceMode);
+
   renderVerdictReasons(categories, s);
   renderVerdictSteps(guidance?.steps || []);
+
+  document.getElementById("call-1930-link").classList.toggle("hidden", !showEmergencyActions);
+  document
+    .getElementById("cyber-portal-link")
+    .classList.toggle("hidden", !showEmergencyActions || !showCyberPortal);
+  document.getElementById("tell-family-btn").classList.toggle("hidden", !showEmergencyActions);
+  document.getElementById("desktop-call-note").classList.toggle("hidden", !showEmergencyActions);
 
   convStatus.textContent = verdict.badge;
   voiceStatusPill.className = level === "green" ? "status-pill" : "status-pill warning";
@@ -424,9 +546,11 @@ const flow = createFlowController({
 
     if (state === STATES.HOME) {
       exampleBanner.classList.add("hidden");
+      practiceBanner.classList.add("hidden");
       voiceStatusPill.className = "status-pill";
       convStatus.textContent = s.statusReady;
       transcriptText.textContent = s.transcriptEmpty;
+      transcriptEditWrap.classList.add("hidden");
       explainInput.value = "";
       explainForm.classList.add("hidden");
       showCardPanel("idle");
@@ -434,12 +558,16 @@ const flow = createFlowController({
     }
 
     if (state === STATES.VERDICT) {
-      renderVerdict(data.level || "amber", data.categories || [], data.guidance || null);
+      renderVerdict(data.level || "amber", data.categories || [], data.guidance || null, {
+        practiceMode: Boolean(data.practiceMode),
+        showCyberPortal: Boolean(data.showCyberPortal)
+      });
       return;
     }
 
     // Active conversation states: PROMPTING, LISTENING, CONFIRMING, ANALYSING, ASKING, TAP_ONLY
     exampleBanner.classList.toggle("hidden", !data.isExample);
+    practiceBanner.classList.toggle("hidden", !data.practiceMode);
     convStatus.textContent = data.statusText || s.statusListening;
 
     voiceStatusPill.className = data.listening
@@ -459,6 +587,17 @@ const flow = createFlowController({
     transcriptHeading.textContent =
       state === STATES.CONFIRMING ? s.confirmPrompt : s.transcriptHeading;
     transcriptText.textContent = data.transcript || s.transcriptEmpty;
+
+    const canEdit = Boolean(data.allowEdit && data.transcript);
+    editTranscriptBtn.classList.toggle("hidden", !canEdit);
+    if (!canEdit) {
+      transcriptEditWrap.classList.add("hidden");
+    }
+
+    const isSlow =
+      typeof data.speechRate === "number" && data.speechRate <= SLOW_SPEECH_RATE;
+    slowerSpeechBtn.textContent = isSlow ? s.speakSlowlyActiveBtn : s.speakSlowlyBtn;
+    slowerSpeechBtn.setAttribute("aria-pressed", isSlow ? "true" : "false");
 
     if (data.notice) {
       noticeBox.textContent = data.notice;
@@ -534,8 +673,16 @@ async function launchExample(kind = "scam") {
   flow.startExampleFlow({ kind });
 }
 
+async function launchPractice(transcript) {
+  document.querySelector(".voice-card")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  await scorerReady;
+  flow.startPracticeFlow({ transcript });
+}
+
 function handleLanguageChange(newLang) {
   if (!SUPPORTED_LANGUAGES.includes(newLang)) return;
+  abortAll();
+  appStateExtra.playingTipId = null;
   flow.cancel();
   saveLanguage(newLang);
   applyLanguageStrings();
@@ -590,8 +737,35 @@ function init() {
   retryMicBtn.addEventListener("click", () => flow.submitTap("retry"));
   tapModeBtn.addEventListener("click", () => flow.submitTap("tap-only"));
 
+  repeatQuestionBtn.addEventListener("click", () => flow.submitTap("repeat"));
+  slowerSpeechBtn.addEventListener("click", () => flow.submitTap("slower"));
+
+  editTranscriptBtn.addEventListener("click", () => {
+    transcriptEditInput.value = transcriptText.textContent || "";
+    transcriptEditWrap.classList.remove("hidden");
+    transcriptEditInput.focus();
+  });
+
+  cancelTranscriptEditBtn.addEventListener("click", () => {
+    transcriptEditWrap.classList.add("hidden");
+  });
+
+  saveTranscriptEditBtn.addEventListener("click", () => {
+    const edited = transcriptEditInput.value.trim();
+    if (!edited) {
+      transcriptEditInput.focus();
+      return;
+    }
+    transcriptEditWrap.classList.add("hidden");
+    flow.submitEdit(edited);
+  });
+
   document.getElementById("conv-cancel-btn").addEventListener("click", () => {
     flow.cancel();
+  });
+
+  document.getElementById("hear-verdict-btn").addEventListener("click", () => {
+    flow.replayVerdict();
   });
 
   document.getElementById("start-over-btn").addEventListener("click", () => {
@@ -601,7 +775,15 @@ function init() {
   document.getElementById("tell-family-btn").addEventListener("click", renderFamilyPanel);
 
   document.getElementById("back-to-verdict-btn").addEventListener("click", () => {
-    renderVerdict(appState.lastVerdictLevel, appState.lastCategories, appStateExtra.lastGuidance);
+    renderVerdict(
+      appState.lastVerdictLevel,
+      appState.lastCategories,
+      appStateExtra.lastGuidance,
+      {
+        practiceMode: appStateExtra.lastPracticeMode,
+        showCyberPortal: appStateExtra.lastShowCyberPortal
+      }
+    );
   });
 
   document.getElementById("copy-message-btn").addEventListener("click", async () => {

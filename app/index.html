@@ -73,6 +73,9 @@
               <div id="example-banner" class="example-banner hidden">
                 Example demonstration (no microphone required)
               </div>
+              <div id="practice-banner" class="practice-banner hidden">
+                Practice Mode — This is a family rehearsal, not a real call.
+              </div>
             </div>
 
             <!-- STATE A: IDLE -->
@@ -124,8 +127,26 @@
               <div id="notice-box" class="notice-box hidden" role="alert"></div>
 
               <div id="transcript-box" class="transcript-box">
-                <p id="transcript-heading" class="transcript-heading">I heard you say…</p>
+                <div class="transcript-top-row">
+                  <p id="transcript-heading" class="transcript-heading">I heard you say…</p>
+                  <button id="edit-transcript-btn" type="button" class="btn-inline-link hidden">
+                    Edit what I said
+                  </button>
+                </div>
                 <p id="transcript-text" class="transcript-text">Your words will appear here as you speak.</p>
+
+                <div id="transcript-edit-wrap" class="transcript-edit-wrap hidden">
+                  <label class="sr-only" for="transcript-edit-input">Edit what you said</label>
+                  <textarea id="transcript-edit-input" class="input-control transcript-edit-input" rows="2"></textarea>
+                  <div class="transcript-edit-actions">
+                    <button id="save-transcript-edit-btn" type="button" class="btn btn-primary btn-sm">
+                      Update &amp; continue
+                    </button>
+                    <button id="cancel-transcript-edit-btn" type="button" class="btn btn-ghost btn-sm">
+                      Cancel
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div id="question-card" class="question-card hidden">
@@ -134,6 +155,14 @@
                   <span id="question-progress" class="question-progress"></span>
                 </div>
                 <p id="question-text" class="question-text" tabindex="-1"></p>
+                <div class="question-assist-row">
+                  <button id="repeat-question-btn" type="button" class="btn-assist">
+                    Repeat question
+                  </button>
+                  <button id="slower-speech-btn" type="button" class="btn-assist" aria-pressed="false">
+                    Speak slowly
+                  </button>
+                </div>
                 <div class="yesno-grid">
                   <button id="btn-yes" type="button" class="btn btn-yesno btn-yes">
                     <span id="yes-main" class="yn-main">YES</span>
@@ -195,6 +224,8 @@
 
                 <p id="verdict-message" class="verdict-message"></p>
 
+                <div id="verdict-practice-note" class="verdict-practice-note hidden"></div>
+
                 <div id="verdict-reasons-box" class="verdict-reasons hidden">
                   <p id="reasons-title" class="reasons-title">Why Ek Minute highlighted this</p>
                   <ul id="verdict-reasons-list" class="reasons-list"></ul>
@@ -209,6 +240,18 @@
                   <a id="call-1930-link" href="tel:1930" class="btn btn-verdict-primary">
                     Call 1930 (National Cyber Helpline)
                   </a>
+                  <a
+                    id="cyber-portal-link"
+                    href="https://cybercrime.gov.in/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-verdict-portal hidden"
+                  >
+                    Report on cybercrime.gov.in
+                  </a>
+                  <button id="hear-verdict-btn" type="button" class="btn btn-secondary">
+                    Hear verdict again
+                  </button>
                   <button id="tell-family-btn" type="button" class="btn btn-secondary">
                     Tell my family
                   </button>
@@ -274,6 +317,29 @@
         <div class="signs-block">
           <h2 id="signs-heading" class="section-title signs-title">What warning signs do we look for?</h2>
           <div id="signs-grid" class="signs-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAMILY PRACTICE & SAFETY TIPS SECTION -->
+    <section id="practice-section" class="practice-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="practice-heading" class="section-title">Practice together with family</h2>
+          <p id="practice-subcopy" class="section-subcopy">
+            Rehearse common scam calls in calm Practice Mode — no real helpline calls or alerts are triggered.
+          </p>
+        </div>
+        <div id="practice-grid" class="practice-grid"></div>
+
+        <div class="tips-block">
+          <div class="section-header">
+            <h2 id="tips-heading" class="section-title">Things worth remembering</h2>
+            <p id="tips-subcopy" class="section-subcopy">
+              Four simple rules to keep handy whenever an unexpected call comes in.
+            </p>
+          </div>
+          <div id="tips-grid" class="tips-grid"></div>
         </div>
       </div>
     </section>

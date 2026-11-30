@@ -1,0 +1,10 @@
+name: docker-check
+on: [push]
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d
+      - run: curl -f --retry 15 --retry-connrefused --retry-delay 1 -o page.html http://localhost:3000/
+      - run: grep -qi "ek minute" page.html

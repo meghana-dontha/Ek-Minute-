@@ -86,9 +86,13 @@ Ek-Minute-/
 │   ├── rules.test.js       # 21 unit tests for rules.js & keywords.json
 │   ├── flow.test.js        # 8 unit/integration tests for flow.js state machine
 │   └── scenarios.test.js   # 16 end-to-end scenario, QR, action, regression, and multilingual tests
-├── Dockerfile              # Nginx static container serving /app
-├── docker-compose.yml      # Maps port 8080:80
-├── .env.example            # No keys required (APP_NOTE=none)
+├── Dockerfile              # Nginx static container serving /app on port 3000
+├── nginx.conf              # Listens on 3000 with explicit 404 fallback
+├── docker-compose.yml      # Maps port 3000:3000
+├── .env.example            # Notes that no environment variables or keys are required
+├── .github/
+│   └── workflows/
+│       └── docker-check.yml # Verifies docker compose boot & serves Ek Minute on port 3000
 ├── .gitignore
 ├── package.json            # {"type": "module", "scripts": {"test": "node --test"}}
 └── README.md
@@ -119,7 +123,7 @@ Open **http://localhost:8000** in **Google Chrome**.
 docker compose up --build
 ```
 
-Open **http://localhost:8080** in **Google Chrome**. No `.env` file or secret API keys are needed.
+Open **http://localhost:3000** in **Google Chrome**. No `.env` file or secret API keys are needed.
 
 ### 3. Run Automated Tests
 
@@ -132,16 +136,16 @@ npm test
 Or run the Node test runner directly:
 
 ```bash
-node --test tests/rules.test.js tests/flow.test.js tests/scenarios.test.js
+node --test tests/rules.test.js tests/flow.test.js tests/scenarios.test.js tests/practice.test.js
 ```
 
 ---
 
 ## Environment Variables & Third-Party Dependencies
 
-- **No API keys or `.env` file are required to launch the current prototype.** `.env.example` contains only `APP_NOTE=none` and zero secrets.
-- **Third-party dependencies:** Zero npm runtime packages (`package.json` has no `dependencies` or `devDependencies`).
-- **Runtime services:** Browser Web Speech API (`SpeechRecognition` / `speechSynthesis`) for optional voice I/O, and optional user-initiated `https://wa.me/` WhatsApp links or `tel:1930` dialer links.
+- **No API keys or `.env` file are required to launch the current prototype.** [.env.example](.env.example) documents that zero secrets or environment variables are used.
+- **Third-party dependencies (Round 2):** Zero npm runtime packages (`package.json` has no `dependencies` or `devDependencies`). Browser-native Web Speech API (`SpeechRecognition` / `speechSynthesis`) is used for optional voice I/O, and user-initiated links open `https://wa.me/`, `https://cybercrime.gov.in/`, or `tel:1930`.
+- **Planned Round 3 / Finale API extensions (not required for Round 2):** Adding an optional thin proxy service to connect Indian-language ASR/TTS providers (such as Sarvam AI or Bhashini) and Safe Browsing checks, gracefully falling back to Chrome Web Speech and tap-only mode whenever keys are unset.
 
 ---
 
