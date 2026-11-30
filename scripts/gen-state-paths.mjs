@@ -25,10 +25,12 @@ function mercY(lat) {
  * Build a projection function given the GeoJSON bounds and target SVG size.
  * Returns (lon, lat) → [svgX, svgY]
  */
-function buildProjection(bounds, svgW, svgH, padPct = 0.03) {
+function buildProjection(bounds, svgW, svgH, padPct = 0.04) {
   const [minLon, minLat, maxLon, maxLat] = bounds;
   const pad = padPct;
-  const lonRange = maxLon - minLon;
+  const lonMinRad = minLon * DEG;
+  const lonMaxRad = maxLon * DEG;
+  const lonRange = lonMaxRad - lonMinRad;
   const mercMin = mercY(minLat);
   const mercMax = mercY(maxLat);
   const mercRange = mercMax - mercMin;
@@ -43,7 +45,7 @@ function buildProjection(bounds, svgW, svgH, padPct = 0.03) {
   const offY = (svgH - projH) / 2;
 
   return (lon, lat) => {
-    const x = offX + (lon - minLon) * scale;
+    const x = offX + (lon * DEG - lonMinRad) * scale;
     const y = offY + (mercMax - mercY(lat)) * scale;
     return [x, y];
   };
