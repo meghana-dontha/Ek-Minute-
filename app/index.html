@@ -103,6 +103,31 @@
               <p id="mic-helper-note" class="helper-note">
                 You can speak naturally. You do not need to type.
               </p>
+
+              <div class="idle-text-check">
+                <button id="open-text-check-btn" type="button" class="btn-text-link">
+                  Got a suspicious SMS or WhatsApp text? Paste to check
+                </button>
+                <form id="text-check-drawer" class="text-check-drawer hidden">
+                  <label id="text-check-label" class="field-label" for="text-check-input">
+                    Paste the SMS or WhatsApp message here (never paste your OTP or PIN):
+                  </label>
+                  <textarea
+                    id="text-check-input"
+                    class="input-control text-check-input"
+                    rows="3"
+                    placeholder="e.g. Your bank KYC expires tonight. Click bit.ly/... to avoid block."
+                  ></textarea>
+                  <div class="transcript-edit-actions">
+                    <button id="text-check-submit-btn" type="submit" class="btn btn-primary btn-sm">
+                      Check this message
+                    </button>
+                    <button id="text-check-close-btn" type="button" class="btn btn-ghost btn-sm">
+                      Back to voice
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
 
             <!-- STATES B/C/D/E/G: ACTIVE CONVERSATION -->
@@ -234,6 +259,35 @@
                 <div id="verdict-steps-box" class="verdict-reasons hidden">
                   <p id="verdict-steps-title" class="reasons-title">What to do next</p>
                   <ul id="verdict-steps-list" class="reasons-list"></ul>
+                </div>
+
+                <div id="verdict-tactics-box" class="copilot-box hidden">
+                  <p id="copilot-tactics-title" class="reasons-title">Psychological tactics spotted</p>
+                  <div id="verdict-tactics-list" class="tactics-chips"></div>
+                </div>
+
+                <div id="verdict-reality-box" class="copilot-box hidden">
+                  <p id="copilot-reality-title" class="reasons-title">Caller's claim vs Reality</p>
+                  <div class="reality-grid">
+                    <div class="reality-cell reality-claim">
+                      <span id="reality-claim-label" class="reality-label">Caller claim</span>
+                      <p id="reality-claim-text" class="reality-text"></p>
+                    </div>
+                    <div class="reality-cell reality-truth">
+                      <span id="reality-truth-label" class="reality-label">Reality</span>
+                      <p id="reality-truth-text" class="reality-text"></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="verdict-escape-box" class="copilot-escape-box hidden">
+                  <div class="escape-header">
+                    <p id="copilot-escape-title" class="reasons-title">Say this aloud &amp; hang up</p>
+                    <button id="play-escape-btn" type="button" class="btn btn-secondary btn-sm" aria-pressed="false">
+                      Hear exact words to say
+                    </button>
+                  </div>
+                  <blockquote id="copilot-escape-script" class="escape-script"></blockquote>
                 </div>
 
                 <div class="verdict-actions">

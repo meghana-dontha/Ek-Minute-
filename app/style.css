@@ -1441,3 +1441,136 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* SMS Text-Check Drawer & Live Call Co-Pilot */
+.idle-text-check {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.text-check-drawer {
+  margin-top: 12px;
+  text-align: left;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.text-check-input {
+  font-size: 16px;
+  min-height: 76px;
+  resize: vertical;
+}
+
+.copilot-box,
+.copilot-escape-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.copilot-escape-box {
+  background: var(--lavender-light);
+  border-color: var(--lavender-muted);
+}
+
+.tactics-chips {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tactic-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  border: 1px solid var(--border);
+}
+
+.tactic-label {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tactic-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.reality-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.reality-cell {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.reality-claim {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+}
+
+.reality-truth {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+}
+
+.reality-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.reality-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.escape-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.escape-script {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--violet-strong);
+  background: var(--surface);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 17px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .reality-grid {
+    grid-template-columns: 1fr;
+  }
+}

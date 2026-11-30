@@ -116,9 +116,11 @@ function saveLanguage(lang) {
 
 const appStateExtra = {
   lastGuidance: null,
+  lastCopilot: null,
   lastPracticeMode: false,
   lastShowCyberPortal: false,
-  playingTipId: null
+  playingTipId: null,
+  playingEscape: false
 };
 
 function saveContact(contact) {
@@ -241,6 +243,11 @@ export function applyLanguageStrings() {
   }
   document.getElementById("mic-label").textContent = s.micLabel;
   document.getElementById("mic-helper-note").textContent = s.micHelperNote;
+  document.getElementById("open-text-check-btn").textContent = s.textCheckOpenBtn;
+  document.getElementById("text-check-label").textContent = s.textCheckLabel;
+  document.getElementById("text-check-input").placeholder = s.textCheckPlaceholder;
+  document.getElementById("text-check-submit-btn").textContent = s.textCheckSubmitBtn;
+  document.getElementById("text-check-close-btn").textContent = s.textCheckCloseBtn;
   exampleBanner.textContent = s.exampleBadge;
   practiceBanner.textContent = s.practiceBanner;
   analysingText.textContent = s.statusAnalysing;
@@ -255,6 +262,12 @@ export function applyLanguageStrings() {
   // Verdict & family
   document.getElementById("reasons-title").textContent = s.reasonsTitle;
   document.getElementById("verdict-steps-title").textContent = s.stepsNextTitle;
+  document.getElementById("copilot-tactics-title").textContent = s.copilotTacticsTitle;
+  document.getElementById("copilot-reality-title").textContent = s.copilotRealityTitle;
+  document.getElementById("copilot-escape-title").textContent = s.copilotEscapeTitle;
+  document.getElementById("play-escape-btn").textContent = appStateExtra.playingEscape
+    ? s.copilotStopEscapeBtn
+    : s.copilotPlayEscapeBtn;
   document.getElementById("call-1930-link").textContent = s.call1930Btn;
   document.getElementById("cyber-portal-link").textContent = s.cyberPortalBtn;
   document.getElementById("hear-verdict-btn").textContent = s.hearVerdictBtn;
@@ -429,11 +442,68 @@ function renderVerdictSteps(steps = []) {
   box.classList.toggle("hidden", list.children.length === 0);
 }
 
+function renderVerdictCopilot(copilot, s) {
+  const tacticsBox = document.getElementById("verdict-tactics-box");
+  const tacticsList = document.getElementById("verdict-tactics-list");
+  const realityBox = document.getElementById("verdict-reality-box");
+  const escapeBox = document.getElementById("verdict-escape-box");
+
+  tacticsList.innerHTML = "";
+
+  if (!copilot?.active) {
+    tacticsBox.classList.add("hidden");
+    realityBox.classList.add("hidden");
+    escapeBox.classList.add("hidden");
+    return;
+  }
+
+  for (const t of copilot.tactics || []) {
+    const item = document.createElement("div");
+    item.className = "tactic-item";
+    const lbl = document.createElement("span");
+    lbl.className = "tactic-label";
+    lbl.textContent = t.label;
+    const det = document.createElement("span");
+    det.className = "tactic-detail";
+    det.textContent = t.detail;
+    item.append(lbl, det);
+    tacticsList.appendChild(item);
+  }
+  tacticsBox.classList.toggle("hidden", tacticsList.children.length === 0);
+
+  if (copilot.realityCheck) {
+    document.getElementById("reality-claim-label").textContent =
+      copilot.realityCheck.claimLabel;
+    document.getElementById("reality-claim-text").textContent =
+      copilot.realityCheck.claim;
+    document.getElementById("reality-truth-label").textContent =
+      copilot.realityCheck.realityLabel;
+    document.getElementById("reality-truth-text").textContent =
+      copilot.realityCheck.reality;
+    realityBox.classList.remove("hidden");
+  } else {
+    realityBox.classList.add("hidden");
+  }
+
+  if (copilot.escapeScript) {
+    document.getElementById("copilot-escape-script").textContent =
+      `"${copilot.escapeScript}"`;
+    const playBtn = document.getElementById("play-escape-btn");
+    playBtn.textContent = appStateExtra.playingEscape
+      ? s.copilotStopEscapeBtn
+      : s.copilotPlayEscapeBtn;
+    playBtn.setAttribute("aria-pressed", appStateExtra.playingEscape ? "true" : "false");
+    escapeBox.classList.remove("hidden");
+  } else {
+    escapeBox.classList.add("hidden");
+  }
+}
+
 function renderVerdict(
   level,
   categories = [],
   guidance = null,
-  { practiceMode = false, showCyberPortal = false } = {}
+  { practiceMode = false, showCyberPortal = false, copilot = null } = {}
 ) {
   const lang = appState.lang || "en-IN";
   const s = getStrings(lang);
@@ -443,6 +513,7 @@ function renderVerdict(
   appState.lastVerdictLevel = level;
   appState.lastCategories = categories;
   appStateExtra.lastGuidance = guidance;
+  appStateExtra.lastCopilot = copilot;
   appStateExtra.lastPracticeMode = practiceMode;
   appStateExtra.lastShowCyberPortal = showCyberPortal;
 
@@ -462,6 +533,7 @@ function renderVerdict(
 
   renderVerdictReasons(categories, s);
   renderVerdictSteps(guidance?.steps || []);
+  renderVerdictCopilot(copilot, s);
 
   document.getElementById("call-1930-link").classList.toggle("hidden", !showEmergencyActions);
   document
@@ -560,7 +632,8 @@ const flow = createFlowController({
     if (state === STATES.VERDICT) {
       renderVerdict(data.level || "amber", data.categories || [], data.guidance || null, {
         practiceMode: Boolean(data.practiceMode),
-        showCyberPortal: Boolean(data.showCyberPortal)
+        showCyberPortal: Boolean(data.showCyberPortal),
+        copilot: data.copilot || null
       });
       return;
     }
@@ -716,6 +789,29 @@ function init() {
   document.getElementById("try-example-btn").addEventListener("click", () => launchExample("scam"));
   document.getElementById("try-harmless-btn").addEventListener("click", () => launchExample("harmless"));
 
+  const textDrawer = document.getElementById("text-check-drawer");
+  const textInput = document.getElementById("text-check-input");
+  document.getElementById("open-text-check-btn").addEventListener("click", () => {
+    const opening = textDrawer.classList.contains("hidden");
+    textDrawer.classList.toggle("hidden", !opening);
+    if (opening) textInput.focus();
+  });
+  document.getElementById("text-check-close-btn").addEventListener("click", () => {
+    textDrawer.classList.add("hidden");
+  });
+  textDrawer.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const raw = textInput.value.trim();
+    if (!raw) {
+      textInput.focus();
+      return;
+    }
+    textInput.value = "";
+    textDrawer.classList.add("hidden");
+    await scorerReady;
+    flow.startTextCheckFlow({ text: raw });
+  });
+
   yesBtn.addEventListener("click", () => flow.submitTap("yes"));
   noBtn.addEventListener("click", () => flow.submitTap("no"));
   notSureBtn.addEventListener("click", () => flow.submitTap("not_sure"));
@@ -768,7 +864,32 @@ function init() {
     flow.replayVerdict();
   });
 
+  document.getElementById("play-escape-btn").addEventListener("click", async () => {
+    const s = getStrings(appState.lang || "en-IN");
+    const scriptText = appStateExtra.lastCopilot?.escapeScript;
+    const btn = document.getElementById("play-escape-btn");
+    if (!scriptText) return;
+    if (appStateExtra.playingEscape) {
+      abortAll();
+      appStateExtra.playingEscape = false;
+      btn.textContent = s.copilotPlayEscapeBtn;
+      btn.setAttribute("aria-pressed", "false");
+      return;
+    }
+    abortAll();
+    appStateExtra.playingEscape = true;
+    btn.textContent = s.copilotStopEscapeBtn;
+    btn.setAttribute("aria-pressed", "true");
+    await speak(scriptText, appState.lang, SPEECH_RATE);
+    appStateExtra.playingEscape = false;
+    const latest = getStrings(appState.lang || "en-IN");
+    btn.textContent = latest.copilotPlayEscapeBtn;
+    btn.setAttribute("aria-pressed", "false");
+  });
+
   document.getElementById("start-over-btn").addEventListener("click", () => {
+    abortAll();
+    appStateExtra.playingEscape = false;
     flow.cancel();
   });
 
@@ -781,7 +902,8 @@ function init() {
       appStateExtra.lastGuidance,
       {
         practiceMode: appStateExtra.lastPracticeMode,
-        showCyberPortal: appStateExtra.lastShowCyberPortal
+        showCyberPortal: appStateExtra.lastShowCyberPortal,
+        copilot: appStateExtra.lastCopilot
       }
     );
   });

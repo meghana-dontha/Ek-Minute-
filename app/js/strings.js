@@ -216,7 +216,18 @@ export const STRINGS = {
     tipsHeading: "Things worth remembering",
     tipsSubcopy: "Four simple rules to keep handy whenever an unexpected call comes in.",
     tipListenBtn: "Listen to this tip",
-    tipStopBtn: "Stop audio"
+    tipStopBtn: "Stop audio",
+
+    textCheckOpenBtn: "Got a suspicious SMS or WhatsApp text? Paste to check",
+    textCheckLabel: "Paste the SMS or WhatsApp message here (never paste your OTP or PIN):",
+    textCheckPlaceholder: "e.g. Your bank KYC expires tonight. Click bit.ly/... to avoid block.",
+    textCheckSubmitBtn: "Check this message",
+    textCheckCloseBtn: "Back to voice",
+    copilotTacticsTitle: "Psychological tactics spotted",
+    copilotRealityTitle: "Caller's claim vs Reality",
+    copilotEscapeTitle: "Say this aloud & hang up",
+    copilotPlayEscapeBtn: "Hear exact words to say",
+    copilotStopEscapeBtn: "Stop audio"
   },
 
   "hi-IN": {
@@ -404,7 +415,18 @@ export const STRINGS = {
     tipsHeading: "याद रखने योग्य बातें", // NEEDS NATIVE-SPEAKER REVIEW
     tipsSubcopy: "किसी अनजान कॉल के समय याद रखने के लिए चार आसान नियम।", // NEEDS NATIVE-SPEAKER REVIEW
     tipListenBtn: "यह सलाह सुनें", // NEEDS NATIVE-SPEAKER REVIEW
-    tipStopBtn: "ऑडियो रोकें" // NEEDS NATIVE-SPEAKER REVIEW
+    tipStopBtn: "ऑडियो रोकें", // NEEDS NATIVE-SPEAKER REVIEW
+
+    textCheckOpenBtn: "कोई संदिग्ध SMS या WhatsApp संदेश आया है? जाँचें", // NEEDS NATIVE-SPEAKER REVIEW
+    textCheckLabel: "संदिग्ध SMS या WhatsApp संदेश यहाँ पेस्ट करें (अपना असली OTP/PIN कभी न डालें):", // NEEDS NATIVE-SPEAKER REVIEW
+    textCheckPlaceholder: "जैसे: आपका बैंक KYC आज रात बंद हो जाएगा, इस लिंक पर क्लिक करें...", // NEEDS NATIVE-SPEAKER REVIEW
+    textCheckSubmitBtn: "संदेश जाँचें", // NEEDS NATIVE-SPEAKER REVIEW
+    textCheckCloseBtn: "वापस आवाज़ पर", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotTacticsTitle: "कॉलर की मानसिक दबाव की रणनीति", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotRealityTitle: "उनका दावा बनाम असली सच्चाई", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotEscapeTitle: "बस यह बोलकर फ़ोन काट दें", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotPlayEscapeBtn: "यह जवाब बोलकर सुनें", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotStopEscapeBtn: "ऑडियो रोकें" // NEEDS NATIVE-SPEAKER REVIEW
   },
 
   "ta-IN": {
@@ -580,7 +602,18 @@ export const STRINGS = {
     tipsHeading: "நினைவில் கொள்ள வேண்டியவை", // NEEDS NATIVE-SPEAKER REVIEW
     tipsSubcopy: "எதிர்பாராத அழைப்பு வரும்போது நினைவில் வைக்க நான்கு எளிய விதிகள்.", // NEEDS NATIVE-SPEAKER REVIEW
     tipListenBtn: "இந்தக் குறிப்பைக் கேள்", // NEEDS NATIVE-SPEAKER REVIEW
-    tipStopBtn: "ஒலியை நிறுத்து" // NEEDS NATIVE-SPEAKER REVIEW
+    tipStopBtn: "ஒலியை நிறுத்து", // NEEDS NATIVE-SPEAKER REVIEW
+
+    textCheckOpenBtn: "சந்தேகமான SMS அல்லது WhatsApp செய்தியா? இங்கே சரிபார்க்கவும்", // NEEDS NATIVE-SPEAKER REVIEW
+    textCheckLabel: "சந்தேகமான SMS அல்லது WhatsApp செய்தியை இங்கே ஒட்டவும் (உங்கள் OTP/PIN பகிர வேண்டாம்):", // NEEDS NATIVE-SPEAKER REVIEW
+    textCheckPlaceholder: "எ.கா: உங்கள் வங்கி KYC இன்றிரவு முடங்கும், இந்த லிங்க்கை அழுத்தவும்...", // NEEDS NATIVE-SPEAKER REVIEW
+    textCheckSubmitBtn: "செய்தியைச் சரிபார்", // NEEDS NATIVE-SPEAKER REVIEW
+    textCheckCloseBtn: "குரல் முறைக்குத் திரும்பு", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotTacticsTitle: "பயன்படுத்தப்பட்ட மன அழுத்த உத்திகள்", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotRealityTitle: "அவர்கள் சொல்வது vs உண்மை", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotEscapeTitle: "இதைச் சொல்லி போனை வையுங்கள்", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotPlayEscapeBtn: "சொல்ல வேண்டிய வார்த்தைகளைக் கேள்", // NEEDS NATIVE-SPEAKER REVIEW
+    copilotStopEscapeBtn: "ஒலியை நிறுத்து" // NEEDS NATIVE-SPEAKER REVIEW
   }
 };
 

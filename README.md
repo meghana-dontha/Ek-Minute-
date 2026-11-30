@@ -26,7 +26,9 @@ Scam callers impersonating police, CBI, ED, customs, or bank officials pressure 
 - **Contextual Incident Understanding & Already-Taken-Action Protection:**
   - Detects QR-code payment/collect scams in English, Hindi, and Tamil while avoiding false positives on harmless QR scans (such as restaurant menus) and negated safety advice (such as *"My bank told me never to share my OTP"*).
   - Detects already-taken actions (shared OTP/credentials, transferred money, approved UPI, installed suspicious app, shared screen/remote access, clicked link, shared documents) and surfaces urgent **1930** + bank guidance immediately without asking for actual OTPs, PINs, or passwords.
-- **Voice-First + Full Tap-Only Fallback (`TAP_ONLY`):** Automatically switches to tap controls when mic permission is denied, offline, unsupported by the browser, missing a TTS voice, or after 2 failed speech attempts.
+- **Live Call Co-Pilot (Standout Safety Feature):** Decodes psychological manipulation tactics used on the call (*Authority Fear*, *Secret Isolation*, *False Countdown Clock*, *Handover Trap*), displays a side-by-side **Caller's Claim vs Reality** legal/RBI fact check, and provides a spoken **"Say This Aloud & Hang Up"** boundary script in English, Hindi, and Tamil.
+- **Suspicious SMS & WhatsApp Text Check:** Lets elders or caregivers paste suspicious messages directly from the hero card into the same adaptive triage engine.
+- **Practice Together & Safety Tips:** Interactive 3-scenario family rehearsal (`Practice Mode` with 1930/WhatsApp emergency suppression) plus 4 spoken RBI-grounded safety rules.
 - **No-Mic Demo Mode (`Try an Example`):** Runs the `flow.js` state machine with injected sample transcripts for both a scam call (**Red**) and a harmless bank SMS (**Green**).
 
 ---

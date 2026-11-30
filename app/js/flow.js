@@ -8,6 +8,7 @@ import {
   MAX_ADAPTIVE_QUESTIONS
 } from "./questions.js";
 import { composeGuidance } from "./guidance.js";
+import { buildCallCopilot } from "./copilot.js";
 import { getStrings } from "./strings.js";
 import { isSupported, hasVoice, speak, transcribe, abortAll } from "./speech.js";
 
@@ -550,6 +551,7 @@ export function createFlowController(ui) {
     speakFn = speak,
     isExample = false,
     practiceMode = false,
+    isTextCheck = false,
     rateRef = { value: SPEECH_RATE }
   }) {
     if (!isCurrent(id)) return;
@@ -559,6 +561,12 @@ export function createFlowController(ui) {
       level,
       categories,
       strings: s,
+      language: lang
+    });
+    const copilot = buildCallCopilot({
+      incident,
+      categories,
+      level: guidance.level,
       language: lang
     });
     const showCyberPortal =
@@ -580,12 +588,14 @@ export function createFlowController(ui) {
       categories,
       incident,
       guidance,
+      copilot,
       showCyberPortal,
       isExample,
+      isTextCheck,
       practiceMode,
       showEmergencyActions: !practiceMode,
       speechRate: rateRef.value,
-      reason: `${practiceMode ? "practice:" : ""}verdict:${guidance.level}`
+      reason: `${practiceMode ? "practice:" : isTextCheck ? "text:" : ""}verdict:${guidance.level}`
     });
     scheduleTranscriptClear();
 
@@ -613,6 +623,7 @@ export function createFlowController(ui) {
     speakFn = speak,
     isExample = false,
     practiceMode = false,
+    isTextCheck = false,
     allowVoice = !isExample,
     initialText = null,
     exampleAnswer = "yes",
@@ -839,6 +850,7 @@ export function createFlowController(ui) {
           speakFn,
           isExample,
           practiceMode,
+          isTextCheck,
           rateRef
         });
         return;
@@ -864,6 +876,7 @@ export function createFlowController(ui) {
           speakFn,
           isExample,
           practiceMode,
+          isTextCheck,
           rateRef
         });
         return;
@@ -932,6 +945,7 @@ export function createFlowController(ui) {
             speakFn,
             isExample,
             practiceMode,
+            isTextCheck,
             rateRef
           });
           return;
@@ -947,6 +961,7 @@ export function createFlowController(ui) {
         speakFn,
         isExample,
         practiceMode,
+        isTextCheck,
         rateRef
       });
     } catch (err) {
@@ -1073,6 +1088,32 @@ export function createFlowController(ui) {
     });
   }
 
+  async function startTextCheckFlow({ text, speakFn = null } = {}) {
+    const clean = typeof text === "string" ? text.trim() : "";
+    if (!clean) return;
+    cancel({ toHome: false });
+    const id = sessionId;
+    const lang = ui.getLang();
+
+    let activeSpeak = speakFn;
+    if (!activeSpeak) {
+      const voiceAvailable = await hasVoice(lang);
+      if (!isCurrent(id)) return;
+      activeSpeak = voiceAvailable ? speak : () => delay(150);
+    }
+
+    await runFlow({
+      id,
+      lang,
+      speakFn: activeSpeak,
+      initialText: clean,
+      isExample: false,
+      practiceMode: false,
+      isTextCheck: true,
+      allowVoice: false
+    });
+  }
+
   async function enterTapOnlyWithNotice(message) {
     cancel({ toHome: false });
     const id = sessionId;
@@ -1089,6 +1130,7 @@ export function createFlowController(ui) {
     startVoiceFlow,
     startExampleFlow,
     startPracticeFlow,
+    startTextCheckFlow,
     enterTapOnlyWithNotice,
     replayVerdict,
     runFlowForTest: runFlow,
