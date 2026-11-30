@@ -46,7 +46,10 @@ const cancelTranscriptEditBtn = document.getElementById("cancel-transcript-edit-
 const questionCard = document.getElementById("question-card");
 const questionEyebrow = document.getElementById("question-eyebrow");
 const questionProgress = document.getElementById("question-progress");
+const understandingNote = document.getElementById("understanding-note");
 const questionText = document.getElementById("question-text");
+const questionChoices = document.getElementById("question-choices");
+const yesnoGrid = document.getElementById("yesno-grid");
 const repeatQuestionBtn = document.getElementById("repeat-question-btn");
 const slowerSpeechBtn = document.getElementById("slower-speech-btn");
 const yesBtn = document.getElementById("btn-yes");
@@ -798,7 +801,6 @@ const flow = createFlowController({
       transcriptText.textContent = s.transcriptEmpty;
       transcriptEditWrap.classList.add("hidden");
       explainInput.value = "";
-      explainForm.classList.add("hidden");
       showCardPanel("idle");
       return;
     }
@@ -870,13 +872,17 @@ const flow = createFlowController({
       if (state === STATES.CONFIRMING) {
         questionEyebrow.textContent = s.confirmPrompt;
         questionProgress.textContent = "";
+        understandingNote.classList.add("hidden");
+        understandingNote.textContent = "";
+        questionChoices.classList.add("hidden");
+        questionChoices.innerHTML = "";
+        yesnoGrid.classList.remove("hidden");
         questionText.textContent = data.questionText;
         document.getElementById("yes-main").textContent = s.confirmYesBtn;
         document.getElementById("yes-sub").textContent = "";
         document.getElementById("no-main").textContent = s.confirmNoBtn;
         document.getElementById("no-sub").textContent = "";
         fourWayExtra.classList.add("hidden");
-        explainForm.classList.add("hidden");
       } else {
         questionEyebrow.textContent = s.questionEyebrow;
         questionProgress.textContent =
@@ -885,21 +891,51 @@ const flow = createFlowController({
                 .replace("{current}", String(data.questionIndex))
                 .replace("{total}", String(data.questionTotal))
             : "";
+        if (data.understandingText) {
+          understandingNote.textContent = data.understandingText;
+          understandingNote.classList.remove("hidden");
+        } else {
+          understandingNote.textContent = "";
+          understandingNote.classList.add("hidden");
+        }
+
+        const hasChoices = Array.isArray(data.choices) && data.choices.length > 0;
+        questionChoices.innerHTML = "";
+        if (hasChoices) {
+          for (const choice of data.choices) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn btn-choice";
+            btn.textContent = choice.label;
+            btn.addEventListener("click", () => {
+              if (choice.answer) {
+                flow.submitTap(choice.answer);
+              } else {
+                flow.submitTap({ kind: "explanation", text: choice.text });
+              }
+            });
+            questionChoices.appendChild(btn);
+          }
+          questionChoices.classList.remove("hidden");
+          yesnoGrid.classList.add("hidden");
+        } else {
+          questionChoices.classList.add("hidden");
+          yesnoGrid.classList.remove("hidden");
+        }
+
         questionText.textContent = data.questionText;
         document.getElementById("yes-main").textContent = s.yesBtnMain;
         document.getElementById("yes-sub").textContent = s.yesBtnSub;
         document.getElementById("no-main").textContent = s.noBtnMain;
         document.getElementById("no-sub").textContent = s.noBtnSub;
         fourWayExtra.classList.toggle("hidden", !data.showFourWay);
-        if (!data.showFourWay) {
-          explainForm.classList.add("hidden");
-        }
       }
       questionCard.classList.remove("hidden");
     } else {
       questionCard.classList.add("hidden");
+      understandingNote.classList.add("hidden");
+      questionChoices.classList.add("hidden");
       fourWayExtra.classList.add("hidden");
-      explainForm.classList.add("hidden");
     }
 
     retryActions.classList.toggle("hidden", !data.showRetryActions);
@@ -1041,8 +1077,21 @@ function init() {
     const text = explainInput.value.trim();
     if (!text) return;
     explainInput.value = "";
-    explainForm.classList.add("hidden");
     flow.submitTap({ kind: "explanation", text });
+  });
+
+  const verdictFollowupForm = document.getElementById("verdict-followup-form");
+  const verdictFollowupInput = document.getElementById("verdict-followup-input");
+  verdictFollowupForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = verdictFollowupInput.value.trim();
+    if (!text) {
+      verdictFollowupInput.focus();
+      return;
+    }
+    verdictFollowupInput.value = "";
+    await scorerReady;
+    flow.continueWithDetails(text);
   });
   retryMicBtn.addEventListener("click", () => flow.submitTap("retry"));
   tapModeBtn.addEventListener("click", () => flow.submitTap("tap-only"));

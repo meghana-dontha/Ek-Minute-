@@ -76,6 +76,38 @@ const COPILOT_TEXT = {
         reality: "Any legitimate caller can wait five minutes while you hang up, breathe calmly, and verify with a trusted family member or official helpline.",
         escapeScript:
           "I never take urgent financial or personal decisions on a phone call. Let me hang up and verify this independently with my family first."
+      },
+      ai_family_emergency: {
+        claimLabel: "What the caller wants you to believe",
+        claim: "Your relative is in an urgent hospital, accident, or police emergency and needs money immediately on a new number.",
+        realityLabel: "Modern AI voice-clone reality",
+        reality: "Scammers worldwide clone voices from short social-media videos to mimic loved ones. Always hang up and call your family member on their regular saved number.",
+        escapeScript:
+          "I am hanging up now and calling your regular saved phone number directly to verify."
+      },
+      task_investment: {
+        claimLabel: "What the caller wants you to believe",
+        claim: "Small daily online tasks or a VIP crypto/trading group will multiply your money once you deposit an unlock fee.",
+        realityLabel: "Global task & investment scam pattern",
+        reality: "Real employers never ask you to deposit money to earn wages, and profit screenshots inside Telegram/WhatsApp groups are fabricated.",
+        escapeScript:
+          "I do not pay deposits for online jobs or invest through messaging groups. Do not contact me again."
+      },
+      apk_utility: {
+        claimLabel: "What the caller wants you to believe",
+        claim: "You must install an .apk file from WhatsApp/SMS right now or your electricity, challan, or bank service will be cut off.",
+        realityLabel: "Official utility & government rule",
+        reality: "Banks, electricity boards, and traffic police never distribute .apk app installers over WhatsApp or SMS—those APKs steal banking OTPs.",
+        escapeScript:
+          "I do not install .apk files sent on messages. I will check only through the official app store or government portal."
+      },
+      telecom_sim: {
+        claimLabel: "What the caller wants you to believe",
+        claim: "TRAI or your telecom provider is shutting down your SIM in 2 hours unless you press a key or share an eSIM/OTP.",
+        realityLabel: "Real TRAI & telecom rule",
+        reality: "TRAI never calls individuals to disconnect mobile numbers or transfer calls to police, and eSIM OTPs let criminals hijack your phone number.",
+        escapeScript:
+          "TRAI never threatens SIM disconnection on a call. I will check directly at my telecom store. Goodbye."
       }
     }
   },
@@ -146,6 +178,38 @@ const COPILOT_TEXT = {
         reality: "कोई भी असली अधिकारी या बैंक पांच मिनट इंतज़ार कर सकता है जब तक आप फ़ोन काटकर परिवार या आधिकारिक नंबर से जाँच न कर लें।",
         escapeScript:
           "मैं फ़ोन कॉल पर तुरंत कोई आर्थिक फैसला नहीं लेता। पहले मैं फ़ोन रखकर अपने परिवार से बात करूँगा।"
+      },
+      ai_family_emergency: {
+        claimLabel: "कॉलर आपको क्या यकीन दिलाना चाहता है",
+        claim: "आपका कोई अपना अस्पताल या दुर्घटना में है और नए नंबर से तुरंत पैसे माँग रहा है।",
+        realityLabel: "AI वॉइस क्लोनिंग की सच्चाई",
+        reality: "आजकल ठग सोशल मीडिया की आवाज़ से रिश्तेदारों की नकल करते हैं। हमेशा फ़ोन काटकर उनके पुराने असली नंबर पर कॉल करें।",
+        escapeScript:
+          "मैं अभी फ़ोन रखकर आपके पुराने असली नंबर पर कॉल कर रहा हूँ।"
+      },
+      task_investment: {
+        claimLabel: "कॉलर आपको क्या यकीन दिलाना चाहता है",
+        claim: "टेलीग्राम या व्हाट्सएप ग्रुप में आसान टास्क या क्रिप्टो से पैसा दोगुना हो जाएगा।",
+        realityLabel: "टास्क व निवेश ठगी का नियम",
+        reality: "कोई भी असली नौकरी या निवेश कमाई निकालने के लिए पहले आपसे पैसे जमा करने को नहीं कहता।",
+        escapeScript:
+          "मैं ऑनलाइन टास्क या मैसेजिंग ग्रुप में कोई पैसा जमा नहीं करता। दोबारा संपर्क न करें।"
+      },
+      apk_utility: {
+        claimLabel: "कॉलर आपको क्या यकीन दिलाना चाहता है",
+        claim: "बिजली, चालान या बैंक के लिए अभी व्हाट्सएप पर भेजी .apk फ़ाइल इंस्टॉल करनी होगी।",
+        realityLabel: "असली सरकारी व बैंक नियम",
+        reality: "बिजली विभाग, पुलिस या बैंक कभी व्हाट्सएप पर .apk फ़ाइल नहीं भेजते—यह ओटीपी चुराने वाला वायरस हो सकता है।",
+        escapeScript:
+          "मैं संदेश में आई कोई .apk फ़ाइल इंस्टॉल नहीं करता। मैं केवल आधिकारिक वेबसाइट से जाँच करूँगा।"
+      },
+      telecom_sim: {
+        claimLabel: "कॉलर आपको क्या यकीन दिलाना चाहता है",
+        claim: "ट्राई या टेलीकॉम कंपनी 2 घंटे में आपका सिम बंद करने वाली है।",
+        realityLabel: "असली ट्राई (TRAI) नियम",
+        reality: "ट्राई कभी सिम बंद करने के लिए कॉल नहीं करता और न ही पुलिस से बात कराता है।",
+        escapeScript:
+          "ट्राई कभी कॉल पर सिम बंद करने की धमकी नहीं देता। मैं खुद टेलीकॉम स्टोर से जाँच करूँगा।"
       }
     }
   },
@@ -216,6 +280,38 @@ const COPILOT_TEXT = {
         reality: "நீங்கள் போனை வைத்துவிட்டுக் குடும்பத்தினரிடமோ வங்கியின் அதிகாரப்பூர்வ எண்ணிலோ 5 நிமிடம் சரிபார்ப்பதை உண்மையானவர்கள் தடுக்க மாட்டார்கள்.",
         escapeScript:
           "நான் தொலைபேசியில் அவசரமாக எந்தப் பண முடிவும் எடுப்பதில்லை. முதலில் போனை வைத்து என் குடும்பத்தினரிடம் பேசுகிறேன்."
+      },
+      ai_family_emergency: {
+        claimLabel: "அழைப்பாளர் உங்களை நம்ப வைக்க முயல்வது",
+        claim: "உங்கள் உறவினர் விபத்து அல்லது மருத்துவமனையில் உள்ளார்; புதிய எண்ணிலிருந்து உடனே பணம் தேவை.",
+        realityLabel: "AI குரல் போலியாக்க உண்மை",
+        reality: "சமூக வலைதளக் குரல்களைக் கொண்டு மோசடியாளர்கள் உறவினர் போலப் பேசுகிறார்கள். எப்போதும் பழைய எண்ணிற்கு நேரடியாக அழைக்கவும்.",
+        escapeScript:
+          "நான் இப்போது போனை வைத்துவிட்டு உங்கள் வழக்கமான எண்ணிற்கு நேராக அழைக்கிறேன்."
+      },
+      task_investment: {
+        claimLabel: "அழைப்பாளர் உங்களை நம்ப வைக்க முயல்வது",
+        claim: "டெலிகிராம் டாஸ்க் அல்லது கிரிப்டோ முதலீடு மூலம் பணம் இரட்டிப்பாகும்.",
+        realityLabel: "வேலை & முதலீட்டு மோசடி விதி",
+        reality: "உண்மையான வேலையோ முதலீடோ வருமானம் எடுக்க முதலில் டெபாசிட் கட்டணம் கேட்காது.",
+        escapeScript:
+          "நான் ஆன்லைன் டாஸ்க் அல்லது டெலிகிராம் குழுக்களில் பணம் செலுத்துவதில்லை. மீண்டும் அழைக்க வேண்டாம்."
+      },
+      apk_utility: {
+        claimLabel: "அழைப்பாளர் உங்களை நம்ப வைக்க முயல்வது",
+        claim: "மின்சார பில் அல்லது சலானுக்கு வாட்ஸ்அப்பில் அனுப்பிய .apk செயலியை உடனே இன்ஸ்டால் செய்ய வேண்டும்.",
+        realityLabel: "அரசு & வங்கி விதி",
+        reality: "மின்சார வாரியம், போலீஸ் அல்லது வங்கிகள் வாட்ஸ்அப்பில் .apk கோப்புகளை அனுப்புவதில்லை.",
+        escapeScript:
+          "செய்தியில் வரும் .apk கோப்புகளை நான் இன்ஸ்டால் செய்ய மாட்டேன். அதிகாரப்பூர்வ இணையதளத்தில் பார்ப்பேன்."
+      },
+      telecom_sim: {
+        claimLabel: "அழைப்பாளர் உங்களை நம்ப வைக்க முயல்வது",
+        claim: "TRAI உங்கள் சிம் கார்டை 2 மணி நேரத்தில் துண்டிக்கப் போகிறது.",
+        realityLabel: "உண்மையான TRAI விதி",
+        reality: "TRAI ஒருபோதும் சிம் துண்டிக்க அழைக்காது அல்லது போலீஸிடம் இணைக்காது.",
+        escapeScript:
+          "TRAI அழைப்பில் சிம் துண்டிக்காது. நான் நேரடியாகத் தொலைத்தொடர்பு மையத்தில் சரிபார்ப்பேன்."
       }
     }
   }
@@ -226,6 +322,18 @@ export function detectPrimaryCallerScenario(incident = {}) {
   const reason = incident.claimedReason || "unknown";
   const actions = new Set(incident.requestedActions || []);
 
+  if (reason === "ai_family_emergency" || role === "family_impersonation") {
+    return "ai_family_emergency";
+  }
+  if (reason === "apk_utility" || incident.channel === "apk_file" || actions.has("install_apk") || role === "utility_govt") {
+    return "apk_utility";
+  }
+  if (reason === "task_investment" || incident.channel === "telegram" || actions.has("deposit_task_money") || role === "recruiter_broker") {
+    return "task_investment";
+  }
+  if (reason === "telecom_sim" || role === "telecom_trai" || actions.has("share_esim_otp")) {
+    return "telecom_sim";
+  }
   if (
     actions.has("remote_access") ||
     role === "customer_support"
@@ -237,26 +345,30 @@ export function detectPrimaryCallerScenario(incident = {}) {
     actions.has("scan_qr") ||
     actions.has("approve_upi") ||
     reason === "payment_refund" ||
+    reason === "refund_cashback" ||
     role === "buyer_merchant"
   ) {
     return "upi_qr";
   }
   if (
-    role === "police_cbi" ||
+    ["cbi", "police", "ed", "court", "cyber_cell", "police_cbi"].includes(role) ||
     reason === "legal_case" ||
+    reason === "digital_arrest" ||
     incident.channel === "video_call"
   ) {
     return "digital_arrest";
   }
   if (
-    role === "courier_customs" ||
-    reason === "parcel"
+    ["courier", "customs", "courier_customs"].includes(role) ||
+    reason === "parcel" ||
+    reason === "parcel_customs"
   ) {
     return "courier_parcel";
   }
   if (
     role === "bank" ||
     reason === "kyc" ||
+    reason === "account_block" ||
     actions.has("click_link") ||
     actions.has("share_otp") ||
     actions.has("share_credentials")
@@ -281,7 +393,8 @@ export function buildCallCopilot({
   incident = {},
   categories = [],
   level = "amber",
-  language = "en-IN"
+  language = "en-IN",
+  aiResult = null
 } = {}) {
   const key = langKey(language);
   const pack = COPILOT_TEXT[key];
@@ -328,17 +441,18 @@ export function buildCallCopilot({
 
   const scenarioKey = detectPrimaryCallerScenario(incident);
   const scenario = pack.scenarios[scenarioKey] || pack.scenarios.general_scam;
+  const aiCopilot = aiResult?.copilot;
 
   return {
     active: true,
     scenarioKey,
     tactics,
     realityCheck: {
-      claimLabel: scenario.claimLabel,
-      claim: scenario.claim,
+      claimLabel: aiCopilot?.scenarioTitle || scenario.claimLabel,
+      claim: aiCopilot?.claim || scenario.claim,
       realityLabel: scenario.realityLabel,
-      reality: scenario.reality
+      reality: aiCopilot?.reality || scenario.reality
     },
-    escapeScript: scenario.escapeScript
+    escapeScript: aiCopilot?.escapeScript || scenario.escapeScript
   };
 }

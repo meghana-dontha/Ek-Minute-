@@ -35,6 +35,7 @@ const NEGATED_ADVICE_SPAN_RE = new RegExp(
  * Unicode-aware boundaries (never use \w or \b because they break Devanagari/Tamil).
  */
 const VARIANT_MAP = [
+  [/(?<![\p{L}\p{M}\p{N}])one\s+time\s+password(?![\p{L}\p{M}\p{N}])/gu, "otp"],
   [/(?<![\p{L}\p{M}\p{N}])o\s+t\s+p(?![\p{L}\p{M}\p{N}])/gu, "otp"],
   [/(?<![\p{L}\p{M}\p{N}])oh\s+tee\s+pee(?![\p{L}\p{M}\p{N}])/gu, "otp"],
   [/(?<![\p{L}\p{M}\p{N}])ओ\s*टी\s*पी(?![\p{L}\p{M}\p{N}])/gu, "otp"],

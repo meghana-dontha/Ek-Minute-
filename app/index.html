@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ek minute. — Voice Safety Companion</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
   <!-- Slim Top Navigation -->
   <header class="site-header">
@@ -13,8 +15,9 @@
       <a href="#top" class="brand" aria-label="ek minute home">
         <span class="brand-mark" aria-hidden="true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2.5L4.5 5.8V11.4C4.5 16.3 7.7 20.6 12 22C16.3 20.6 19.5 16.3 19.5 11.4V5.8L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-            <path d="M8.5 12V12.5M12 9V15M15.5 10.8V13.6" stroke="#7664E8" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 2.5L4.5 5.8V11.4C4.5 16.3 7.7 20.6 12 22C16.3 20.6 19.5 16.3 19.5 11.4V5.8L12 2.5Z"
+              stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M8.5 12V12.5M12 9V15M15.5 10.8V13.6" stroke="#7664E8" stroke-width="2" stroke-linecap="round" />
           </svg>
         </span>
         <span id="brand-title" class="brand-name">ek minute.</span>
@@ -44,7 +47,8 @@
           <p id="hero-eyebrow" class="eyebrow">A LITTLE PAUSE. A LOT OF PROTECTION.</p>
           <h1 id="hero-headline" class="hero-headline">Before you trust the call, take a minute.</h1>
           <p id="hero-subcopy" class="hero-subcopy">
-            Someone asking for your OTP, money or personal information? Don't panic. Talk it through with Ek Minute first.
+            Someone asking for your OTP, money or personal information? Don't panic. Talk it through with Ek Minute
+            first.
           </p>
 
           <ul id="hero-bullets" class="hero-bullets"></ul>
@@ -90,47 +94,31 @@
             <!-- STATE A: IDLE -->
             <div id="panel-idle" class="card-panel">
               <div class="card-tabs" role="tablist" aria-label="Choose check mode">
-                <button
-                  id="tab-mode-voice"
-                  type="button"
-                  role="tab"
-                  class="card-tab"
-                  aria-selected="true"
-                  data-card-mode="voice"
-                >
+                <button id="tab-mode-voice" type="button" role="tab" class="card-tab" aria-selected="true"
+                  data-card-mode="voice">
                   Voice check
                 </button>
-                <button
-                  id="tab-mode-text"
-                  type="button"
-                  role="tab"
-                  class="card-tab"
-                  aria-selected="false"
-                  data-card-mode="text"
-                >
+                <button id="tab-mode-text" type="button" role="tab" class="card-tab" aria-selected="false"
+                  data-card-mode="text">
                   Check SMS / Text
                 </button>
-                <button
-                  id="tab-mode-practice"
-                  type="button"
-                  role="tab"
-                  class="card-tab"
-                  aria-selected="false"
-                  data-card-mode="practice"
-                >
+                <button id="tab-mode-practice" type="button" role="tab" class="card-tab" aria-selected="false"
+                  data-card-mode="practice">
                   Practice Mode
                 </button>
               </div>
 
               <div id="idle-pane-voice" class="idle-pane">
                 <div class="mic-stage">
-                  <button id="mic-start-btn" type="button" class="mic-hero-btn" aria-label="Tap and tell us what happened">
+                  <button id="mic-start-btn" type="button" class="mic-hero-btn"
+                    aria-label="Tap and tell us what happened">
                     <span class="mic-ring" aria-hidden="true"></span>
                     <span class="mic-core-circle" aria-hidden="true">
                       <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
-                        <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2"/>
-                        <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                        <path d="M12 18V21M9 21H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" />
+                        <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor"
+                          stroke-width="2" stroke-linecap="round" />
+                        <path d="M12 18V21M9 21H15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                       </svg>
                     </span>
                   </button>
@@ -163,12 +151,8 @@
                   <label id="text-check-label" class="field-label" for="text-check-input">
                     Paste the SMS or WhatsApp message here (never paste your OTP or PIN):
                   </label>
-                  <textarea
-                    id="text-check-input"
-                    class="input-control text-check-input"
-                    rows="3"
-                    placeholder="e.g. Your bank KYC expires tonight. Click bit.ly/... to avoid block."
-                  ></textarea>
+                  <textarea id="text-check-input" class="input-control text-check-input" rows="3"
+                    placeholder="e.g. Your bank KYC expires tonight. Click bit.ly/... to avoid block."></textarea>
                   <div class="sample-sms-chips">
                     <button id="sample-kyc-chip" type="button" class="demo-chip">
                       Sample: Bank KYC SMS
@@ -204,8 +188,9 @@
               <div id="listening-visual" class="listening-visual hidden">
                 <div id="pulse-ring" class="pulse-ring" aria-hidden="true">
                   <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                    <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2"/>
-                    <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="2" />
+                    <path d="M5 11C5 14.866 8.13401 18 12 18C15.866 18 19 14.866 19 11" stroke="currentColor"
+                      stroke-width="2" stroke-linecap="round" />
                   </svg>
                 </div>
                 <div id="waveform" class="waveform" aria-hidden="true">
@@ -248,6 +233,7 @@
                   <span id="question-eyebrow" class="question-eyebrow">Ek Minute wants to ask you something.</span>
                   <span id="question-progress" class="question-progress"></span>
                 </div>
+                <p id="understanding-note" class="understanding-note hidden"></p>
                 <p id="question-text" class="question-text" tabindex="-1"></p>
                 <div class="question-assist-row">
                   <button id="repeat-question-btn" type="button" class="btn-assist">
@@ -257,7 +243,8 @@
                     Speak slowly
                   </button>
                 </div>
-                <div class="yesno-grid">
+                <div id="question-choices" class="question-choices hidden"></div>
+                <div id="yesno-grid" class="yesno-grid">
                   <button id="btn-yes" type="button" class="btn btn-yesno btn-yes">
                     <span id="yes-main" class="yn-main">YES</span>
                     <span id="yes-sub" class="yn-sub">Haan / Aama</span>
@@ -272,18 +259,13 @@
                     <span id="not-sure-main" class="yn-main">NOT SURE</span>
                     <span id="not-sure-sub" class="yn-sub">Pata nahi / Theriyala</span>
                   </button>
-                  <button id="explain-toggle-btn" type="button" class="btn-text-link explain-toggle-btn">
+                  <button id="explain-toggle-btn" type="button" class="btn-text-link explain-toggle-btn hidden">
                     Or explain briefly
                   </button>
-                  <form id="explain-form" class="explain-form hidden">
+                  <form id="explain-form" class="explain-form">
                     <label class="sr-only" for="explain-input">Explain briefly</label>
-                    <input
-                      id="explain-input"
-                      type="text"
-                      class="input-control explain-input"
-                      placeholder="Type a short reply (never enter OTP or PIN)"
-                      autocomplete="off"
-                    >
+                    <input id="explain-input" type="text" class="input-control explain-input"
+                      placeholder="Or explain in your own words (never enter OTP or PIN)" autocomplete="off">
                     <button id="explain-submit-btn" type="submit" class="btn btn-secondary">
                       Send reply
                     </button>
@@ -312,7 +294,8 @@
                   <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
                   <div>
                     <p id="verdict-badge" class="verdict-badge">HIGH CONCERN</p>
-                    <h3 id="verdict-headline" class="verdict-headline" tabindex="-1">Suspicious warning signs found.</h3>
+                    <h3 id="verdict-headline" class="verdict-headline" tabindex="-1">Suspicious warning signs found.
+                    </h3>
                   </div>
                 </div>
 
@@ -366,17 +349,26 @@
                   <blockquote id="copilot-escape-script" class="escape-script"></blockquote>
                 </div>
 
+                <form id="verdict-followup-form" class="verdict-followup-form">
+                  <label class="field-label" for="verdict-followup-input">
+                    Have another detail? Tell Ek Minute to update this analysis:
+                  </label>
+                  <div class="verdict-followup-row">
+                    <input id="verdict-followup-input" type="text" class="input-control explain-input"
+                      placeholder="e.g. They also asked me to install AnyDesk / I already clicked the link"
+                      autocomplete="off">
+                    <button id="verdict-followup-btn" type="submit" class="btn btn-secondary">
+                      Update advice
+                    </button>
+                  </div>
+                </form>
+
                 <div class="verdict-actions">
                   <a id="call-1930-link" href="tel:1930" class="btn btn-verdict-primary">
                     Call 1930 (National Cyber Helpline)
                   </a>
-                  <a
-                    id="cyber-portal-link"
-                    href="https://cybercrime.gov.in/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="btn btn-verdict-portal hidden"
-                  >
+                  <a id="cyber-portal-link" href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer"
+                    class="btn btn-verdict-portal hidden">
                     Report on cybercrime.gov.in
                   </a>
                   <button id="hear-verdict-btn" type="button" class="btn btn-secondary">
@@ -406,21 +398,11 @@
               <div id="family-contact-summary" class="family-contact-summary"></div>
 
               <label class="sr-only" for="family-message-preview">Prefilled family message</label>
-              <textarea
-                id="family-message-preview"
-                class="input-control message-preview"
-                rows="3"
-                readonly
-              ></textarea>
+              <textarea id="family-message-preview" class="input-control message-preview" rows="3" readonly></textarea>
 
               <div class="family-actions">
-                <a
-                  id="open-whatsapp-link"
-                  href="https://wa.me/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="btn btn-trust"
-                >
+                <a id="open-whatsapp-link" href="https://wa.me/" target="_blank" rel="noopener noreferrer"
+                  class="btn btn-trust">
                   Open WhatsApp
                 </a>
                 <button id="copy-message-btn" type="button" class="btn btn-secondary">
@@ -495,7 +477,8 @@
           <div class="trusted-copy">
             <h2 id="trusted-heading" class="section-title">You don't have to figure it out alone.</h2>
             <p id="trusted-subcopy" class="trusted-subcopy">
-              Save one trusted family member once so you can message them in one tap if a call ever feels wrong. Stored only on this device.
+              Save one trusted family member once so you can message them in one tap if a call ever feels wrong. Stored
+              only on this device.
             </p>
           </div>
 
@@ -512,29 +495,16 @@
                 <label class="field-label" for="contact-name" id="contact-name-label">
                   Trusted person's name
                 </label>
-                <input
-                  id="contact-name"
-                  name="contactName"
-                  type="text"
-                  class="input-control"
-                  autocomplete="name"
-                  placeholder="e.g. Priya"
-                >
+                <input id="contact-name" name="contactName" type="text" class="input-control" autocomplete="name"
+                  placeholder="e.g. Priya">
               </div>
 
               <div class="field-group">
                 <label class="field-label" for="contact-phone" id="contact-phone-label">
                   Mobile number (with country code)
                 </label>
-                <input
-                  id="contact-phone"
-                  name="contactPhone"
-                  type="tel"
-                  inputmode="tel"
-                  class="input-control"
-                  autocomplete="tel"
-                  placeholder="e.g. +91 9876543210"
-                >
+                <input id="contact-phone" name="contactPhone" type="tel" inputmode="tel" class="input-control"
+                  autocomplete="tel" placeholder="e.g. +91 9876543210">
               </div>
 
               <button id="setup-save-btn" type="submit" class="btn btn-primary">
@@ -574,4 +544,5 @@
 
   <script type="module" src="js/main.js"></script>
 </body>
+
 </html>

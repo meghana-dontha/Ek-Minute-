@@ -45,6 +45,10 @@ const CALLER_REQUEST_ONLY_RE =
   /(?:asked\s+me\s+to|told\s+me\s+to|asking\s+(?:me\s+)?(?:for|to)|demanding|saying\s+to|wanted\s+me\s+to|bol\s+raha|bol\s+rahe|mang\s+raha|mang\s+rahe|बोल\s+रहा|मांग\s+रहा|कहा\s+कि|கேட்டாங்க|சொன்னாங்க)/iu;
 
 const ROLE_PATTERNS = [
+  { role: "telecom_trai", re: /(?<![\p{L}\p{M}\p{N}])(?:trai|telecom|ट्राई|टेलीकॉम|டிராய்|தொலைத்தொடர்பு)(?![\p{L}\p{M}\p{N}])/iu },
+  { role: "utility_govt", re: /(?:electricity|power\s*(?:board|department|cut)|parivahan|traffic\s*police|fastag|pm\s*kisan|बिजली\s*(?:विभाग|बोर्ड)|चालान|மின்சார\s*வாரியம்)/iu },
+  { role: "family_impersonation", re: /(?:voice\s*clone|deepfake|ai\s*voice|sounded\s+like\s+my\s+(?:son|daughter|grandson|granddaughter|nephew|brother|sister)|claiming\s+to\s+be\s+my\s+(?:son|daughter|grandson|nephew)|आवाज़\s*(?:मेरे|मेरी)|மகன்\s*குரல்)/iu },
+  { role: "recruiter_broker", re: /(?:telegram|part\s*time\s*job|work\s*from\s*home|prepaid\s*task|vip\s*group|crypto|trading\s*mentor|investment\s*advisor|टेलीग्राम|टास्क|கிரிப்டோ|டெலிகிராம்)/iu },
   { role: "cbi", re: /(?<![\p{L}\p{M}\p{N}])(?:cbi|सीबीआई|சிபிஐ)(?![\p{L}\p{M}\p{N}])/iu },
   { role: "ed", re: /(?<![\p{L}\p{M}\p{N}])(?:ed|enforcement\s*directorate|ईडी|अमலாக்கத்துறை|அமலாக்கத்துறை)(?![\p{L}\p{M}\p{N}])/iu },
   { role: "cyber_cell", re: /(?:cyber\s*cell|cyber\s*police|साइबर\s*सेल|சைபர்)/iu },
@@ -59,15 +63,22 @@ const ROLE_PATTERNS = [
 ];
 
 const CHANNEL_PATTERNS = [
+  { channel: "apk_file", re: /(?<![\p{L}\p{M}\p{N}])(?:apk|apk\s*file|एपीके|ஏபிகே)(?![\p{L}\p{M}\p{N}])/iu },
+  { channel: "telegram", re: /(?<![\p{L}\p{M}\p{N}])(?:telegram|टेलीग्राम|டெலிகிராம்)(?![\p{L}\p{M}\p{N}])/iu },
   { channel: "video_call", re: /(?:video\s*call|whatsapp\s*video|skype|वीडियो\s*कॉल|वीडियो\s*काल|வீடியோ\s*கால|வீடியோ\s*கால்)/iu },
   { channel: "qr_code", re: /(?<![\p{L}\p{M}\p{N}])(?:qr(?:\s*code)?|क्यूआर(?:\s*कोड)?|க்யூஆர்(?:\s*கோடு)?)(?![\p{L}\p{M}\p{N}])/iu },
-  { channel: "link", re: /(?<![\p{L}\p{M}\p{N}])(?:link|url|website|form|apk|लिंक|वेबसाइट|லிங்க்)(?![\p{L}\p{M}\p{N}])/iu },
+  { channel: "link", re: /(?<![\p{L}\p{M}\p{N}])(?:link|url|website|form|लिंक|वेबसाइट|லிங்க்)(?![\p{L}\p{M}\p{N}])/iu },
   { channel: "upi_app", re: /(?<![\p{L}\p{M}\p{N}])(?:upi|gpay|google\s*pay|phonepe|paytm|bhim|यूपीआई|யுபிஐ)(?![\p{L}\p{M}\p{N}])/iu },
   { channel: "sms", re: /(?<![\p{L}\p{M}\p{N}])(?:sms|message|text\s*message|whatsapp|मैसेज|संदेश|மெசேஜ்|தகவல்)(?![\p{L}\p{M}\p{N}])/iu },
   { channel: "phone_call", re: /(?<![\p{L}\p{M}\p{N}])(?:call|called|phone|bol\s*raha|कॉल|फ़ोन|फोन|அழைப்பு|போன்|பேசுறோம்)(?![\p{L}\p{M}\p{N}])/iu }
 ];
 
 const REASON_PATTERNS = [
+  { reason: "ai_family_emergency", re: /(?:voice\s*clone|deepfake|ai\s*voice|(?:son|daughter|grandson|granddaughter|nephew|relative|बेटा|बेटी|पोता|மகன்|மகள்|பேரன்).*?(?:accident|hospital|emergency|bail|new\s*number|trouble|अस्पताल|इमरजेंसी|மருத்துவமனை|விபத்து)|(?:accident|hospital|emergency|new\s*number).*?(?:son|daughter|grandson|relative|बेटा|बेटी|पोता|மகன்|மகள்))/iu },
+  { reason: "apk_utility", re: /(?:apk|challan|e\s*challan|electricity\s*(?:bill|disconnect|cut)|power\s*cut|fastag|parivahan|pm\s*kisan|बिजली\s*(?:बिल|कट)|चालान|एपीके|மின்சாரம்|சலான்|ஏபிகே)/iu },
+  { reason: "telecom_sim", re: /(?:trai|telecom|sim\s*(?:block|card|swap|disconnect)|esim|5g\s*upgrade|number\s*(?:disconnect|closed)|press\s*[19]|ट्राई|सिम\s*बंद|ई\s*सिम|டிராய்|சிம்)/iu },
+  { reason: "task_investment", re: /(?:telegram|prepaid\s*task|like\s*videos|hotel\s*rating|part\s*time\s*job|work\s*from\s*home|crypto|trading|investment|double\s*money|guaranteed\s*return|vip\s*group|टेलीग्राम|टास्क|क्रिप्टो|निवेश|டெலிகிராம்|டாஸ்க்|கிரிப்டோ|முதலீடு)/iu },
+  { reason: "phishing_social", re: /(?:lottery|won\s*(?:a\s*)?prize|kbc|gift\s*voucher|tax\s*refund|blackmail|sextortion|intimate\s*video|लॉटरी|इनाम|ब्लैकमेल|லாட்டரி|பரிசு|மிரட்டல்)/iu },
   { reason: "kyc", re: /(?<![\p{L}\p{M}\p{N}])(?:kyc|rekyc|केवाईसी|கேஒய்சி)(?![\p{L}\p{M}\p{N}])/iu },
   { reason: "digital_arrest", re: /(?:digital\s*arrest|arrest|warrant|fir|money\s*laundering|डिजिटल\s*अरेस्ट|गिरफ्तार|गिरफ्तारी|वारंट|मुकदमा|கைது|வாரண்ட்|வழக்கு|(?<![\p{L}\p{M}\p{N}])case(?![\p{L}\p{M}\p{N}])|केस|கேஸ்)/iu },
   { reason: "account_block", re: /(?:account\s*(?:block|blocked|freeze|frozen|suspend|suspended|clos|expir)|blocked|frozen|suspended|expire|expires|deactivate|खाता\s*बंद|अकाउंट\s*बंद|ब्लॉक|फ्रीज|கணக்கு\s*முடக்க|முடக்கப்படும்|பிளாக்)/iu },
@@ -254,7 +265,7 @@ export function extractIncident(rawText, existingIncident = null) {
     if (/(?:approve|collect\s*request|upi\s*request|पेमेंट\s*अप्रूव|ரிக்வெஸ்ட்)/iu.test(nonAdviceNorm)) {
       requestedActions.push("approve_upi");
     }
-    if (/(?:transfer|send\s*money|demand(?:ed|ing)?\s+money|ask(?:ed|ing)?\s+for\s+money|pay\b|payment|safe\s*account|verification\s*fee|paise\s*bhejo|पैसे\s*भेजो|पैसे\s*माँगे|பணம்\s*அனுப்பு|panam\s*anuppunga)/iu.test(nonAdviceNorm)) {
+    if (/(?:transfer|send\s*money|demand(?:ed|ing)?\s+money|ask(?:ed|ing)?\s+(?:me\s+)?(?:for\s+)?money|want(?:s|ed)?\s+(?:me\s+to\s+send\s+|to\s+take\s+)?money|need(?:s|ed)?\s+money|give\s+(?:them\s+)?money|pay\b|payment|safe\s*account|verification\s*fee|paise\s*bhejo|पैसे\s*भेजो|पैसे\s*माँगे|पैसे\s*मांग|பணம்\s*அனுப்பு|பணம்\s*கேட்க|panam\s*anuppunga)/iu.test(nonAdviceNorm)) {
       requestedActions.push("transfer_money");
     }
     if (/(?<![\p{L}\p{M}\p{N}])(?:otp|ओटीपी|ஓடிபி)(?![\p{L}\p{M}\p{N}])/iu.test(nonAdviceNorm)) {
@@ -268,6 +279,15 @@ export function extractIncident(rawText, existingIncident = null) {
     }
     if (/(?:anydesk|teamviewer|rustdesk|quicksupport|screen\s*share|share\s*screen|remote\s*access|एनीडेस्क|स्क्रीन\s*शेयर|எனிடெஸ்க்|ஸ்கிரீன்\s*ஷேர்)/iu.test(nonAdviceNorm)) {
       requestedActions.push("remote_access");
+    }
+    if (/(?<![\p{L}\p{M}\p{N}])(?:apk|apk\s*file|install\s*(?:file|app)|एपीके|ஏபிகே)(?![\p{L}\p{M}\p{N}])/iu.test(nonAdviceNorm)) {
+      requestedActions.push("install_apk");
+    }
+    if (/(?:esim|sim\s*swap|press\s*[19]|porting\s*otp)/iu.test(nonAdviceNorm)) {
+      requestedActions.push("share_esim_otp");
+    }
+    if (/(?:deposit|prepaid\s*task|unlock\s*fee|invest|trading|crypto|डिपॉजिट|टास्क|முதலீடு|டாஸ்க்)/iu.test(nonAdviceNorm)) {
+      requestedActions.push("deposit_task_money");
     }
   }
   if (/(?:stay\s*on\s*(?:video\s*)?call|dont\s*hang\s*up|dont\s*disconnect|फोन\s*मत\s*काटना|போனை\s*வைக்காதீங்க)/iu.test(norm)) {
@@ -302,9 +322,9 @@ export function extractIncident(rawText, existingIncident = null) {
     isBenignQr: Boolean(!qr.isSuspiciousQr && (existingIncident?.isBenignQr || qr.isBenignQr)),
     isNegatedAdvice: Boolean(
       hasNegatedAdvice &&
-        !hasThreatOrScamSignals &&
-        mergedRequested.length === 0 &&
-        mergedTaken.length === 0
+      !hasThreatOrScamSignals &&
+      mergedRequested.length === 0 &&
+      mergedTaken.length === 0
     ),
     uncertainCount: existingIncident?.uncertainCount || 0,
     askedIds: Array.isArray(existingIncident?.askedIds)

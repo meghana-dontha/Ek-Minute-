@@ -37,10 +37,11 @@ Scam callers impersonating police, CBI, ED, customs, or bank officials pressure 
 
 ## Technologies Used
 
-- **Frontend & Logic:** Plain HTML5, CSS3, Vanilla JavaScript (ES Modules) — zero frameworks, zero build tools, zero npm runtime dependencies, no external LLM, and no external database.
+- **Frontend & Logic:** Plain HTML5, CSS3, Vanilla JavaScript (ES Modules) — zero frameworks, zero build tools, zero npm runtime dependencies.
+- **Optional AI Companion:** Lightweight Node.js proxy (`server.js`) calling Google Gemini via server-side `GEMINI_API_KEY` (kept only in `.env`, never committed or exposed in frontend code), with full automatic fallback to local rule/contextual logic whenever no key is configured or offline.
 - **Speech I/O:** Browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition` and `speechSynthesis`) isolated in `app/js/speech.js`.
 - **Testing:** Node.js built-in test runner (`node --test`).
-- **Containerization:** Nginx (`nginx:alpine`) via Docker & Docker Compose.
+- **Containerization:** Node.js 22 (`node:22-alpine`) via Docker & Docker Compose.
 
 ---
 
@@ -112,18 +113,17 @@ Ek-Minute-/
 
 ## How to Run
 
-No API keys or .env file are required to launch the current prototype.
+Ek Minute boots cleanly out of the box with **no `.env` file or API keys required** (local deterministic mode). To enable adaptive Gemini AI analysis and conversational follow-ups, copy `.env.example` to `.env` (gitignored) and set `GEMINI_API_KEY`.
 
-### 1. Run Locally (Static Server)
+### 1. Run Locally (Node Server — Recommended)
+
+Requires Node.js 18+ (no `npm install` needed):
 
 ```bash
-cd app
-python3 -m http.server 8000
+node server.js
 ```
 
-*(On Windows, use `py -m http.server 8000`.)*
-
-Open **http://localhost:8000** in **Google Chrome**.
+Open **http://localhost:3000** in **Google Chrome** (or set `PORT=8000` in `.env`).
 
 > **Important:** Open on `localhost` (not a LAN IP like `192.168.x.x` over HTTP). Chrome requires a secure context (`https://` or `http://localhost`) for microphone permissions.
 
@@ -133,7 +133,7 @@ Open **http://localhost:8000** in **Google Chrome**.
 docker compose up --build
 ```
 
-Open **http://localhost:3000** in **Google Chrome**. No `.env` file or secret API keys are needed.
+Open **http://localhost:3000** in **Google Chrome**. Starts cleanly even without a `.env` file; automatically uses `GEMINI_API_KEY` from your `.env` or environment if set.
 
 ### 3. Run Automated Tests
 
@@ -146,16 +146,16 @@ npm test
 Or run the Node test runner directly:
 
 ```bash
-node --test tests/rules.test.js tests/flow.test.js tests/scenarios.test.js tests/practice.test.js
+node --test tests/rules.test.js tests/flow.test.js tests/scenarios.test.js tests/copilot.test.js tests/practice.test.js tests/ai.test.js
 ```
 
 ---
 
-## Environment Variables & Third-Party Dependencies
+## Environment Variables & Security
 
-- **No API keys or `.env` file are required to launch the current prototype.** [.env.example](.env.example) documents that zero secrets or environment variables are used.
-- **Third-party dependencies (Round 2):** Zero npm runtime packages (`package.json` has no `dependencies` or `devDependencies`). Browser-native Web Speech API (`SpeechRecognition` / `speechSynthesis`) is used for optional voice I/O, and user-initiated links open `https://wa.me/`, `https://cybercrime.gov.in/`, or `tel:1930`.
-- **Planned Round 3 / Finale API extensions (not required for Round 2):** Adding an optional thin proxy service to connect Indian-language ASR/TTS providers (such as Sarvam AI or Bhashini) and Safe Browsing checks, gracefully falling back to Chrome Web Speech and tap-only mode whenever keys are unset.
+- **Never commit real API keys.** `.gitignore` ignores `.env` and `.env.*` (except `.env.example`).
+- When `GEMINI_API_KEY` is set in `.env` or environment variables, `server.js` keeps it strictly server-side (`POST /api/analyze`) and never sends it to browser code.
+- When `GEMINI_API_KEY` is omitted, Ek Minute gracefully runs 100% locally in-browser.
 
 ---
 

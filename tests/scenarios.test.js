@@ -64,7 +64,7 @@ async function runScriptedFlow({
       await new Promise((r) => setTimeout(r, 20));
       return { text: "", confidence: null, reason: "silence" };
     },
-    speakFn: async () => {}
+    speakFn: async () => { }
   });
 
   flow.cancel({ toHome: false });
@@ -379,4 +379,229 @@ test("Regression (BUG 2): Negated advice does not suppress independent threat, m
   const sc3 = scorer.score(pureNegatedList);
   assert.ok(!sc3.categories.includes("money"));
   assert.equal(sc3.level, "green");
+});
+
+test("Scenario-specific adaptation: Courier, KYC link, UPI QR, and OTP calls ask distinct questions and speak distinct verdicts", async () => {
+  const kyc = await runScriptedFlow({
+    initialText: "My bank called saying my KYC expires tonight and sent me a link.",
+    answers: ["no", "no"]
+  });
+  const qr = await runScriptedFlow({
+    initialText: "A buyer on WhatsApp says I need to scan a QR code to receive my payment.",
+    answers: ["no", "no", "no"]
+  });
+  const courier = await runScriptedFlow({
+    initialText: "Someone from a courier service called about a parcel.",
+    answers: ["yes", "no", "no"]
+  });
+  const otp = await runScriptedFlow({
+    initialText: "Someone called asking for my OTP.",
+    answers: ["no", "no", "no"]
+  });
+
+  // Questions are tailored to each scenario, never identical static prompts
+  assert.notEqual(kyc.questionsAsked[0], qr.questionsAsked[0]);
+  assert.notEqual(kyc.questionsAsked[0], courier.questionsAsked[0]);
+  assert.notEqual(qr.questionsAsked[0], courier.questionsAsked[0]);
+  assert.match(courier.questionsAsked[0], /courier|parcel/i);
+  assert.match(otp.questionsAsked[0], /already shared/i);
+
+  // Spoken verdict messages adapt to the scenario even when user did not pay yet
+  assert.match(kyc.verdictData.guidance.message, /kyc|link|bank card/i);
+  assert.match(qr.verdictData.guidance.message, /qr code|upi pin/i);
+  assert.match(courier.verdictData.guidance.message, /courier|parcel/i);
+  assert.notEqual(kyc.verdictData.guidance.message, qr.verdictData.guidance.message);
+});
+
+test("Modern worldwide scams: AI voice-clone family emergency, Telegram task/crypto, APK utility, and TRAI SIM scams adapt questions, guidance, and Co-Pilot", async () => {
+  // 1. AI voice-clone family emergency
+  const familyClone = await runScriptedFlow({
+    initialText: "Someone sounded like my son from a new number saying he is in an accident and needs money.",
+    answers: ["yes"]
+  });
+  assert.match(familyClone.questionsAsked[0], /unknown|new phone number|regular saved number/i);
+  assert.equal(familyClone.verdictData.level, "red");
+  assert.match(familyClone.verdictData.guidance.message, /ai voice cloning|saved number/i);
+  assert.equal(familyClone.verdictData.copilot.scenarioKey, "ai_family_emergency");
+
+  // 2. Telegram task / crypto investment scam
+  const taskScam = await runScriptedFlow({
+    initialText: "A Telegram group promised daily task earnings and asked me to deposit crypto.",
+    answers: ["yes"]
+  });
+  assert.match(taskScam.questionsAsked[0], /telegram|crypto|deposit/i);
+  assert.equal(taskScam.verdictData.level, "red");
+  assert.match(taskScam.verdictData.guidance.message, /prepaid task|telegram|investments/i);
+  assert.equal(taskScam.verdictData.copilot.scenarioKey, "task_investment");
+
+  // 3. Malicious APK / electricity bill scam
+  const apkScam = await runScriptedFlow({
+    initialText: "Message says my electricity will be cut unless I open this .apk file.",
+    answers: ["yes"]
+  });
+  assert.match(apkScam.questionsAsked[0], /\.apk|downloaded or installed/i);
+  assert.equal(apkScam.verdictData.level, "red");
+  assert.ok(apkScam.verdictData.guidance.urgentActions.includes("disconnect_remote"));
+  assert.equal(apkScam.verdictData.copilot.scenarioKey, "apk_utility");
+
+  // 4. TRAI / telecom SIM disconnect scam + dynamic >3 question expansion when uncertain
+  const traiScam = await runScriptedFlow({
+    initialText: "Automated call from TRAI says my SIM will be disconnected.",
+    answers: ["not_sure", "no", "no", "no"]
+  });
+  assert.match(traiScam.questionsAsked[0], /sim|mobile number|esim/i);
+  assert.ok(
+    traiScam.questionsAsked.length >= 4 && traiScam.questionsAsked.length <= 5,
+    `Modern/uncertain scenario should adapt past 3 static questions (asked ${traiScam.questionsAsked.length})`
+  );
+  assert.equal(new Set(traiScam.questionsAsked).size, traiScam.questionsAsked.length);
+  assert.match(traiScam.verdictData.guidance.headline, /trai/i);
+  assert.match(traiScam.verdictData.guidance.message, /sim disconnection|esim/i);
+  assert.equal(traiScam.verdictData.copilot.scenarioKey, "telecom_sim");
+});
+
+test("Conversational money flow ('asking me money') reflects understanding, offers situational choices, and supports post-verdict follow-up", async () => {
+  const renderedAsking = [];
+  let verdictData = null;
+  let step = 0;
+  let flow = null;
+
+  flow = createFlowController({
+    getLang: () => "en-IN",
+    scoreText: (t) => scorer.score(t),
+    onRender: (state, data) => {
+      if (state === STATES.ASKING && !data.listening) {
+        renderedAsking.push(data);
+        step += 1;
+        if (step === 1) {
+          setImmediate(() =>
+            flow.submitTap({ kind: "explanation", text: data.choices[0].text })
+          );
+        } else {
+          setImmediate(() => flow.submitTap("no"));
+        }
+      }
+      if (state === STATES.VERDICT) {
+        verdictData = data;
+      }
+    }
+  });
+
+  await flow.runFlowForTest({
+    id: 0,
+    lang: "en-IN",
+    initialText: "He is asking me money",
+    allowVoice: false,
+    speakFn: async () => {}
+  });
+
+  assert.ok(renderedAsking.length >= 1);
+  assert.match(renderedAsking[0].understandingText, /money/i);
+  assert.match(renderedAsking[0].questionText, /why are they asking/i);
+  assert.ok(Array.isArray(renderedAsking[0].choices) && renderedAsking[0].choices.length === 4);
+  assert.equal(verdictData.level, "red");
+  assert.equal(verdictData.copilot.scenarioKey, "digital_arrest");
+
+  // Post-verdict follow-up merges new detail cleanly
+  await flow.continueWithDetails("I already shared my OTP", { speakFn: async () => {} });
+  assert.ok(verdictData.incident.alreadyTakenActions.includes("shared_otp"));
+  assert.ok(verdictData.guidance.urgentActions.includes("call_1930"));
+  flow.cancel({ toHome: false });
+});
+
+test("OTP regression: mentioning OTP never re-asks 'did they ask OTP', keeps choices during voice listening, and post-verdict follow-up avoids question loops", async () => {
+  // 1. Saying "It asked me OTP" directly skips generic money question and never ends GREEN
+  const otpQuestions = [];
+  const listeningRenders = [];
+  let verdictData = null;
+  let inFollowup = false;
+  let askedDuringFollowup = false;
+  let flow = null;
+
+  flow = createFlowController({
+    getLang: () => "en-IN",
+    scoreText: (t) => scorer.score(t),
+    onRender: (state, data) => {
+      if (state === STATES.ASKING) {
+        if (inFollowup) askedDuringFollowup = true;
+        if (data.listening) {
+          listeningRenders.push(data);
+        } else if (data.questionText && otpQuestions[otpQuestions.length - 1] !== data.questionText) {
+          otpQuestions.push(data.questionText);
+          setImmediate(() => flow.submitTap("no"));
+        }
+      }
+      if (state === STATES.VERDICT) {
+        verdictData = data;
+      }
+    }
+  });
+
+  await flow.runFlowForTest({
+    id: 0,
+    lang: "en-IN",
+    initialText: "It asked me OTP",
+    allowVoice: true,
+    transcribeFn: async () => ({ text: "", confidence: null, reason: "silence" }),
+    speakFn: async () => {}
+  });
+
+  assert.ok(otpQuestions.length >= 1);
+  assert.match(otpQuestions[0], /you mentioned they asked for an otp.*already shared/i);
+  assert.ok(
+    otpQuestions.every((q) => !/did the caller ask you to send money, share an otp/i.test(q)),
+    `Should never ask generic "did they ask OTP" again: ${otpQuestions.join(" | ")}`
+  );
+  // While mic is listening in voice mode, understandingText and choices remain visible
+  assert.ok(listeningRenders.length >= 1);
+  assert.match(listeningRenders[0].understandingText, /otp/i);
+  assert.ok(Array.isArray(listeningRenders[0].choices) && listeningRenders[0].choices.length >= 2);
+  // Asking for OTP must never verdict as calm "green"
+  assert.equal(verdictData.level, "amber");
+  assert.match(verdictData.guidance.headline, /never share an otp/i);
+
+  // 2. Post-verdict follow-up updates verdict immediately without restarting ASKING questions
+  inFollowup = true;
+  await flow.continueWithDetails("Also they told me to stay on video call", { speakFn: async () => {} });
+  inFollowup = false;
+  assert.equal(askedDuringFollowup, false);
+  assert.equal(verdictData.level, "red");
+  flow.cancel({ toHome: false });
+
+  // 3. Spoken mixed reply "No, they asked me OTP" during Q1 (threat) captures share_otp so Q2 does not ask money/OTP
+  const voiceFlowQuestions = [];
+  let voiceCall = 0;
+  let vFlow = null;
+  vFlow = createFlowController({
+    getLang: () => "en-IN",
+    scoreText: (t) => scorer.score(t),
+    onRender: (state, data) => {
+      if (state === STATES.ASKING && !data.listening && data.questionText) {
+        if (voiceFlowQuestions[voiceFlowQuestions.length - 1] !== data.questionText) {
+          voiceFlowQuestions.push(data.questionText);
+        }
+      }
+    }
+  });
+
+  await vFlow.runFlowForTest({
+    id: 0,
+    lang: "en-IN",
+    initialText: "Someone called saying my bank statement is ready",
+    allowVoice: true,
+    transcribeFn: async () => {
+      voiceCall += 1;
+      if (voiceCall === 1) return { text: "No, they asked me OTP", confidence: 0.92, reason: "ok" };
+      if (voiceCall >= 2) {
+        setImmediate(() => vFlow.submitTap("no"));
+      }
+      return { text: "", confidence: null, reason: "silence" };
+    },
+    speakFn: async () => {}
+  });
+  vFlow.cancel({ toHome: false });
+
+  assert.ok(
+    voiceFlowQuestions.slice(1).every((q) => !/did the caller ask you to send money, share an otp/i.test(q))
+  );
 });
