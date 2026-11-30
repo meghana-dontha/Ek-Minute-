@@ -285,6 +285,19 @@ export async function callGemini({
 }
 
 function readJsonBody(req, maxBytes = 32768) {
+  if (req.body !== undefined) {
+    if (typeof req.body === "string") {
+      try {
+        return Promise.resolve(req.body ? JSON.parse(req.body) : {});
+      } catch {
+        return Promise.reject(new Error("invalid_json"));
+      }
+    }
+    if (req.body && typeof req.body === "object") {
+      return Promise.resolve(req.body);
+    }
+    return Promise.resolve({});
+  }
   return new Promise((resolve, reject) => {
     let total = 0;
     const chunks = [];
@@ -558,6 +571,8 @@ export function createRequestHandler({
 export function createAppServer(options = {}) {
   return http.createServer(createRequestHandler(options));
 }
+
+export default createRequestHandler();
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const { port: envPort, apiKey, model } = getRuntimeConfig(DEFAULT_ENV_PATH);
