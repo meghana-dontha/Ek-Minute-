@@ -423,7 +423,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const cliPort = portArg ? Number(portArg.split("=")[1]) : NaN;
   const port = Number.isFinite(cliPort) && cliPort > 0 ? cliPort : envPort;
   const server = createAppServer();
-  server.listen(port, () => {
+  const host = process.env.HOST || undefined;
+  server.listen(port, host, () => {
     console.log(
       `Ek Minute running on http://localhost:${port} (Gemini AI: ${apiKey ? `enabled (${model})` : "local-fallback mode — set GEMINI_API_KEY in .env to enable"})`
     );
